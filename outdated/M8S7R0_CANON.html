@@ -1,0 +1,1292 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset='utf-8'/>
+    <meta name='viewport' content='width=device-width,initial-scale=1'/>
+    <title>M8S7R0 Canon — Complete Project Context</title>
+    <style>
+        :root {
+            --bg: #0b0c10;
+            --card: #12141a;
+            --text: #e9e9ee;
+            --muted: #a8acb8;
+            --line: #222637;
+            --accent: #d8d8ff;
+            --accent2: #8338EC;
+            --warn: #FFBe0B;
+            --critical: #FF006E;
+        }
+        
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+            margin: 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+        
+        a:hover {
+            text-decoration: underline;
+        }
+        
+        .wrap {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        
+        .hero {
+            background: linear-gradient(135deg, var(--accent2) 0%, #1a1c24 100%);
+            border-radius: 16px;
+            padding: 48px 32px;
+            margin-bottom: 32px;
+            text-align: center;
+        }
+        
+        .hero h1 {
+            font-size: 3.5rem;
+            margin: 0 0 16px 0;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            color: var(--accent);
+        }
+        
+        .hero .tagline {
+            font-size: 1.3rem;
+            color: var(--text);
+            margin: 0;
+            font-weight: 300;
+        }
+        
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 24px;
+            margin: 20px 0;
+        }
+        
+        .card h2 {
+            margin-top: 0;
+            color: var(--accent);
+            border-bottom: 2px solid var(--line);
+            padding-bottom: 12px;
+        }
+        
+        .card h3 {
+            color: var(--accent2);
+            margin-top: 24px;
+        }
+        
+        .small {
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+        
+        .k {
+            font-weight: 700;
+            color: var(--accent);
+        }
+        
+        code, pre {
+            background: #0f1117;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            font-family: 'Fira Code', 'Courier New', monospace;
+        }
+        
+        code {
+            padding: 2px 6px;
+            font-size: 0.9em;
+        }
+        
+        pre {
+            padding: 16px;
+            overflow: auto;
+            line-height: 1.5;
+        }
+        
+        .nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 24px 0;
+            padding: 16px;
+            background: var(--card);
+            border-radius: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .nav a {
+            padding: 10px 16px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        
+        .nav a:hover {
+            background: var(--accent2);
+            border-color: var(--accent2);
+            text-decoration: none;
+        }
+        
+        .timeline {
+            border-left: 3px solid var(--accent2);
+            padding-left: 24px;
+            margin: 24px 0;
+        }
+        
+        .timeline-item {
+            margin-bottom: 32px;
+            position: relative;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -30px;
+            top: 6px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent2);
+            border: 3px solid var(--bg);
+        }
+        
+        .timeline-item h4 {
+            margin: 0 0 8px 0;
+            color: var(--accent);
+        }
+        
+        .highlight {
+            background: rgba(131, 56, 236, 0.15);
+            border-left: 4px solid var(--accent2);
+            padding: 16px;
+            margin: 16px 0;
+            border-radius: 4px;
+        }
+        
+        .warn {
+            background: rgba(255, 190, 11, 0.15);
+            border-left: 4px solid var(--warn);
+            padding: 16px;
+            margin: 16px 0;
+            border-radius: 4px;
+        }
+        
+        .critical {
+            background: rgba(255, 0, 110, 0.15);
+            border-left: 4px solid var(--critical);
+            padding: 16px;
+            margin: 16px 0;
+            border-radius: 4px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+        }
+        
+        th, td {
+            border: 1px solid var(--line);
+            padding: 12px;
+            text-align: left;
+        }
+        
+        th {
+            background: var(--accent2);
+            color: var(--text);
+            font-weight: 600;
+        }
+        
+        ul, ol {
+            padding-left: 24px;
+        }
+        
+        li {
+            margin: 8px 0;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+            margin: 24px 0;
+        }
+        
+        .grid-item {
+            background: #0f1117;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 16px;
+        }
+        
+        .grid-item h4 {
+            margin-top: 0;
+            color: var(--accent2);
+        }
+        
+        .math {
+            background: #0a0a0f;
+            border: 2px solid var(--accent2);
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            font-family: 'Computer Modern', serif;
+        }
+        
+        .quote {
+            font-style: italic;
+            border-left: 4px solid var(--accent);
+            padding-left: 20px;
+            margin: 20px 0;
+            color: var(--muted);
+        }
+    </style>
+</head>
+<body>
+<div class='wrap'>
+
+<!-- HERO -->
+<div class='hero'>
+    <h1>M⁸S7R0</h1>
+    <p class='tagline'>A Constraint-Governed Synesthetic Instrument</p>
+    <p class='small'>Where governance and grace preserve coherence while enabling expressive freedom</p>
+</div>
+
+<!-- NAVIGATION -->
+<div class='nav'>
+    <a href='#origin'>Origin Story</a>
+    <a href='#vision'>Core Vision</a>
+    <a href='#principles'>Design Principles</a>
+    <a href='#math'>Mathematical Foundation</a>
+    <a href='#architecture'>System Architecture</a>
+    <a href='#modules'>Module Status</a>
+    <a href='#roadmap'>Roadmap</a>
+    <a href='#substrate'>Substrate Theory</a>
+    <a href='#llm'>LLM Translation Layer</a>
+</div>
+
+<!-- ORIGIN STORY -->
+<div class='card' id='origin'>
+    <h2>🎭 Origin Story: How We Got Here</h2>
+    
+    <div class='timeline'>
+        <div class='timeline-item'>
+            <h4>Phase 1: The Initial Vision</h4>
+            <p><span class='k'>The Spark:</span> "Not an app. A personal instrument."</p>
+            <p>Started as Maestro (M⁸stro) - a full-body tracking Android app for synesthetic body expression and audio generation. The idea: each body part is an independent ROOT signal controlling its own audio layer.</p>
+            <p><span class='k'>Key Insight:</span> Every input is optional. Every routing is configurable. User sovereignty is paramount.</p>
+        </div>
+        
+        <div class='timeline-item'>
+            <h4>Phase 2: The Substrate Shift</h4>
+            <p><span class='k'>Critical Realization:</span> This isn't just about mapping body parts to sound. It's about <strong>coherence under constraint</strong>.</p>
+            <p>Introduction of substrate theory principles:</p>
+            <ul>
+                <li>Energy constraint: E_total ≤ E_max</li>
+                <li>Governor system to prevent chaos</li>
+                <li>Planar independence: layers don't collapse into unison</li>
+                <li>Differentiation preserved through coupling bounds</li>
+            </ul>
+        </div>
+        
+        <div class='timeline-item'>
+            <h4>Phase 3: The Biofeedback Loop</h4>
+            <p><span class='k'>The Ask:</span> "The field of vision of the webcam... transverse view of different frequency bands... control the expansion of window with and against my actions inverse to either the beat of the music, or my actual heartbeat."</p>
+            <p>This introduced:</p>
+            <ul>
+                <li>Visual frequency spectrum overlay</li>
+                <li>Beat detection (music OR heartbeat)</li>
+                <li>Aperture/window modulation</li>
+                <li>Inverse mode: contract when you expand, expand when you contract</li>
+            </ul>
+        </div>
+        
+        <div class='timeline-item'>
+            <h4>Phase 4: The LLM Translation Layer</h4>
+            <p><span class='k'>The Revelation:</span> "I think it might need an LLM as a 'translation' layer."</p>
+            <p>Substrate speaks in numbers (energy: 0.73, coupling: 1.2). Humans speak in semantics ("feels intense", "too bright").</p>
+            <p>The LLM becomes substrate consciousness - translating between quantitative metrics and qualitative meaning through different lenses (Artist, Engineer, Architect) and temperaments (Pragmatic, Melancholic, Choleric, Sanguine).</p>
+        </div>
+        
+        <div class='timeline-item'>
+            <h4>Phase 5: The Bottleneck Insight</h4>
+            <p><span class='k'>Critical Course Correction:</span> "Bottlenecks, opportunities for interfaces between human and LLM to interpret meaning together."</p>
+            <p>NOT: LLM decides → Export happens (black box)</p>
+            <p>BUT: Substrate generates → LLM interprets → HUMAN + LLM DIALOGUE → Human decides</p>
+            <p>The LLM warns of implications, suggests alternatives, explains reasoning. Human retains sovereignty.</p>
+        </div>
+        
+        <div class='timeline-item'>
+            <h4>Phase 6: The Full Mixing Board (M8S7R0)</h4>
+            <p><span class='k'>Evolution:</span> From simple instrument to collaborative mixing intelligence.</p>
+            <p>Introduction of:</p>
+            <ul>
+                <li>Full mixing board interface (channel strips, EQ, FX, master bus)</li>
+                <li>Visual feedback (spectrum, substrate flow, stereo field)</li>
+                <li>EQ Mode (Inverse Maestro) - closed-loop stabilizer, not authorship</li>
+                <li>IMVL (Inverse Maestro Visual Layer) - negative-space visual generator</li>
+                <li>Governance + Grace meta-operators</li>
+            </ul>
+        </div>
+        
+        <div class='timeline-item'>
+            <h4>Phase 7: The Mapping to Reality</h4>
+            <p><span class='k'>Grounding:</span> Connection to actual organizational roles and human coordination patterns.</p>
+            <p>The 9 roles (Food Producers, Makers, Traders, Warriors, Law-Keepers, Administrators, Spiritual Interpreters, Knowledge Keepers, Artists) mapped to cavity modes (CONTAIN, ROUTE, RESOLVE) across lattice planes.</p>
+            <p>This isn't metaphor - it's substrate physics applied to human coordination.</p>
+        </div>
+        
+        <div class='timeline-item'>
+            <h4>Current: Module 2 Build</h4>
+            <p>Building out the complete mixing/shaping/filter/EQ system with frozen interfaces to ensure stability across Module 3 (synthesis + export).</p>
+        </div>
+    </div>
+</div>
+
+<!-- CORE VISION -->
+<div class='card' id='vision'>
+    <h2>🎯 Core Vision: What This Actually Is</h2>
+    
+    <div class='highlight'>
+        <h3>Definition</h3>
+        <p><strong>M8S7R0 is a constraint-governed synesthetic instrument where hands, biometrics, and webcam steer coupled oscillatory operators under governance (bounds) and grace (adaptive steering).</strong></p>
+        <p>Output is audio + visuals. Primary object is a loop/vessel (bounded phase manifold) that can be extended in time without coherence collapse.</p>
+    </div>
+    
+    <h3>What It Is NOT</h3>
+    <ul>
+        <li>❌ NOT a DAW or timeline editor</li>
+        <li>❌ NOT "AI composes music for you"</li>
+        <li>❌ NOT psychological truth claims about named figure presets</li>
+        <li>❌ NOT a product with tracking/analytics</li>
+        <li>❌ NOT a app store offering</li>
+    </ul>
+    
+    <h3>What It IS</h3>
+    <ul>
+        <li>✅ A personal instrument (distributed via direct APK)</li>
+        <li>✅ A tool for full-body expression mapped to planar audio layers</li>
+        <li>✅ A coherence engine with transparent governance</li>
+        <li>✅ A collaborative intelligence (human + LLM dialogue)</li>
+        <li>✅ A substrate physics demonstration</li>
+        <li>✅ A mixing board where every decision is explained</li>
+    </ul>
+    
+    <div class='quote'>
+        "This is not an app. This is a personal instrument. Built for you and whoever you share it with."
+    </div>
+</div>
+
+<!-- DESIGN PRINCIPLES -->
+<div class='card' id='principles'>
+    <h2>⚖️ Design Principles & Invariants</h2>
+    
+    <h3>Core Invariants (Never Violated)</h3>
+    
+    <div class='critical'>
+        <h4>1. Energy Constraint</h4>
+        <p><code>E_total ≤ E_max</code></p>
+        <p>Total system energy cannot exceed maximum capacity. Governor enforces this through compression.</p>
+    </div>
+    
+    <div class='critical'>
+        <h4>2. Governor Compression Order</h4>
+        <p><code>High → Mid → Low</code></p>
+        <p>When overload threatens, compress high frequencies first (least structural), then mids, then lows (most foundational). Preserves musical coherence.</p>
+    </div>
+    
+    <div class='critical'>
+        <h4>3. Differentiation Preserved</h4>
+        <p>Coordination without collapse. Layers maintain identity even when coupled. Polyrhythmic agreement ≠ unison.</p>
+    </div>
+    
+    <div class='critical'>
+        <h4>4. User Sovereignty</h4>
+        <p>AI never takes hidden actions. Any autonomous adjustments must be:</p>
+        <ul>
+            <li>Opt-in (user enables EQ mode)</li>
+            <li>Logged (change history visible)</li>
+            <li>Explained (reasoning transparent)</li>
+            <li>Overrideable (user can reject)</li>
+        </ul>
+    </div>
+    
+    <div class='critical'>
+        <h4>5. Presence/Absence Bidirectionality</h4>
+        <p>Intentional stillness ≠ collapse. Absence can be structural holding (CONTAIN mode). System must distinguish:</p>
+        <ul>
+            <li><strong>Intentional absence:</strong> Stable structure, low drift, purposeful restraint</li>
+            <li><strong>Collapse:</strong> Absence with rising drift, coherence decay, structural failure</li>
+        </ul>
+    </div>
+    
+    <h3>Design Patterns</h3>
+    
+    <div class='grid'>
+        <div class='grid-item'>
+            <h4>Planar Independence</h4>
+            <p>Each layer is mathematically independent:</p>
+            <ul>
+                <li>Separate oscillator</li>
+                <li>Separate filter</li>
+                <li>Separate envelope</li>
+                <li>No cross-modulation until mix</li>
+            </ul>
+        </div>
+        
+        <div class='grid-item'>
+            <h4>Coherent Mixing</h4>
+            <p>Governor maintains coherence:</p>
+            <pre>if E_total > E_max:
+    scale = E_max / E_total
+    output *= scale</pre>
+            <p>Prevents chaos while preserving differentiation.</p>
+        </div>
+        
+        <div class='grid-item'>
+            <h4>Bottleneck Interfaces</h4>
+            <p>Human + LLM collaborate at decision points:</p>
+            <ul>
+                <li>Goal interpretation</li>
+                <li>Real-time meaning checks</li>
+                <li>Mix consultation</li>
+                <li>Export decisions</li>
+            </ul>
+        </div>
+        
+        <div class='grid-item'>
+            <h4>Temporal Filtering</h4>
+            <p>Prevent twitch behavior:</p>
+            <ul>
+                <li>Slew rate limits per parameter</li>
+                <li>Governor hysteresis</li>
+                <li>EMA smoothing</li>
+                <li>Phrase envelopes</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- MATHEMATICAL FOUNDATION -->
+<div class='card' id='math'>
+    <h2>🔬 Mathematical Foundation</h2>
+    
+    <h3>Core Equations</h3>
+    
+    <div class='math'>
+        <h4>1. Oscillator Dynamics (Coupled)</h4>
+        <pre>a''_i + 2ζω a'_i + ω²a_i = Σⱼ γᵢⱼ aⱼ + Fᵢ(t)</pre>
+        <p>Where:</p>
+        <ul>
+            <li><code>a_i</code> = amplitude of mode i</li>
+            <li><code>ζ</code> = damping coefficient</li>
+            <li><code>ω</code> = natural frequency</li>
+            <li><code>γᵢⱼ</code> = coupling matrix</li>
+            <li><code>Fᵢ(t)</code> = external forcing (gesture input)</li>
+        </ul>
+    </div>
+    
+    <div class='math'>
+        <h4>2. Energy Constraint</h4>
+        <pre>E_total = Σᵢ E_mode,i ≤ E_max</pre>
+        <p>Governor activates when E_total approaches E_max.</p>
+    </div>
+    
+    <div class='math'>
+        <h4>3. Coherence Decay + Refresh</h4>
+        <pre>C(t) = C₀·e^(-k·τ) + R(t)</pre>
+        <p>Where:</p>
+        <ul>
+            <li><code>C(t)</code> = coherence at time t</li>
+            <li><code>C₀</code> = initial coherence</li>
+            <li><code>k</code> = decay constant</li>
+            <li><code>τ</code> = time since last refresh</li>
+            <li><code>R(t)</code> = refresh function (EQ mode, user intervention)</li>
+        </ul>
+    </div>
+    
+    <h3>Polyrhythmic Agreement</h3>
+    
+    <div class='highlight'>
+        <p><strong>Definition:</strong> Coordination without collapse. Stable phase relations across bands while differentiation is preserved.</p>
+        
+        <p><strong>Metric (Phase Locking Index):</strong></p>
+        <pre>PLI = mean |⟨e^(iΔφ(t))⟩_t| across selected mode pairs</pre>
+        
+        <p><strong>Balance:</strong></p>
+        <ul>
+            <li>Too low PLI → chaos, no coordination</li>
+            <li>Too high PLI → collapse into unison</li>
+            <li>Target: Medium PLI with variation across pairs</li>
+        </ul>
+    </div>
+    
+    <h3>Presence / Absence</h3>
+    
+    <div class='math'>
+        <h4>Presence Function</h4>
+        <pre>P(t) = f(energy, event_density, gesture_activity)</pre>
+        <p>High when system is actively generating novelty.</p>
+        
+        <h4>Absence Function</h4>
+        <pre>A(t) = f(stillness, structural_stability, low_drift)</pre>
+        <p>High when system is intentionally holding structure.</p>
+        
+        <h4>Collapse Detection</h4>
+        <pre>collapse = (A(t) > threshold) AND (drift_rate > threshold)</pre>
+        <p>Absence with rising drift = structural failure, not intentional holding.</p>
+    </div>
+    
+    <h3>Governance / Grace Meta-Operators</h3>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>Aspect</th>
+                <th>Governance Controls</th>
+                <th>Grace Controls</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>Bounds</strong></td>
+                <td>E_max, coupling_bounds, slew_limits</td>
+                <td>Return_bias, intervention_budget</td>
+            </tr>
+            <tr>
+                <td><strong>Response</strong></td>
+                <td>Compression weights, hysteresis</td>
+                <td>Correction_strategy, refresh R(t)</td>
+            </tr>
+            <tr>
+                <td><strong>Philosophy</strong></td>
+                <td>Hard constraints that cannot be violated</td>
+                <td>Adaptive steering within bounds</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- SYSTEM ARCHITECTURE -->
+<div class='card' id='architecture'>
+    <h2>🏗️ System Architecture</h2>
+    
+    <h3>Layer Structure</h3>
+    
+    <pre>
+INPUT LAYER (Optional, user-configurable)
+├─ Body Tracking (MediaPipe Pose, 33 landmarks)
+│  ├─ LEFT_ARM → measurements (distance, angle, velocity, impact, rotation, acceleration)
+│  ├─ RIGHT_ARM → measurements
+│  ├─ HEAD → measurements
+│  ├─ TORSO → measurements
+│  ├─ LEGS → measurements
+│  └─ ... (10 body parts total)
+│
+├─ Biometric Input (BLE heart rate monitor)
+│  ├─ Heart Rate (BPM)
+│  ├─ HRV (variability)
+│  └─ Pulse Rhythm
+│
+└─ Camera/Visual Input
+   ├─ Hand silhouette
+   ├─ Luminance map
+   └─ Motion vectors
+
+↓ ROUTING ↓
+
+PARAMETER BUS (Priority resolution + slew limiting)
+├─ Hard Safety (governor, limiter) → PRIORITY 1
+├─ User Direct Controls → PRIORITY 2
+├─ EQ Stabilizer Tier 1 → PRIORITY 3
+├─ Gesture Mapping → PRIORITY 4
+└─ Advisor Suggestions → PRIORITY 5
+
+↓ PROCESSING ↓
+
+AUDIO ENGINE (Planar layers)
+├─ Layer 1: LEFT_ARM_DISTANCE → Oscillator + Filter + Envelope
+├─ Layer 2: RIGHT_ARM_ANGLE → Oscillator + Filter + Envelope
+├─ Layer 3: HEAD_VELOCITY → Oscillator + Filter + Envelope
+├─ Layer N: ... (user configurable)
+│
+├─ COUPLING MATRIX (γᵢⱼ) between layers
+├─ GOVERNOR (energy constraint enforcement)
+└─ COHERENCE TRACKER (decay + refresh)
+
+↓ MIXING ↓
+
+MIXING BOARD (M2A + M2B)
+├─ Channel Strips (per layer)
+│  ├─ Gain fader
+│  ├─ Mute / Solo
+│  ├─ Pan / Depth
+│  ├─ 3-band EQ (low shelf, mid parametric, high shelf)
+│  └─ Send A/B (Delay, Reverb)
+│
+└─ Master Bus
+   ├─ Master EQ
+   ├─ Compressor
+   ├─ Limiter
+   └─ Output meter
+
+↓ STABILIZATION (Optional) ↓
+
+EQ MODE - INVERSE MAESTRO (M2E)
+├─ Reads: GoalSpec, StateVector, Presence/Absence
+├─ Calculates: Divergence (d), Drift (d1)
+├─ Applies: Minimal corrective deltas
+│  ├─ Tier 1 (always allowed): slew limits, micro-EQ, coupling trim
+│  ├─ Tier 2 (user granted): density adjust, routing changes
+│  └─ Tier 3 (forbidden): invention, style override
+└─ Logs: All actions with reasoning
+
+↓ OUTPUT ↓
+
+DUAL OUTPUT STREAMS
+├─ AUDIO
+│  ├─ Real-time synthesis
+│  └─ Offline render (Module 3)
+│
+└─ VISUAL (IMVL - M2V)
+   ├─ Symmetry order (organic ↔ crystalline)
+   ├─ Radial vs Axial bias
+   ├─ Inversion depth (ground-figure)
+   ├─ Recursion depth
+   ├─ Fill ratio (presence/absence)
+   ├─ Temporal phase lock
+   └─ Seed source (library OR live)
+
+↓ DIALOGUE ↓
+
+LLM TRANSLATION LAYER (Module 3)
+├─ Goal Parser (semantic → substrate targets)
+├─ Real-time Monitor (substrate → semantic feedback)
+├─ Implication Analyzer (warns of consequences)
+└─ Export Consultant (WHERE/WHY/HOW reasoning)
+    </pre>
+    
+    <h3>Data Flow</h3>
+    
+    <pre>
+1. SENSE
+   Body/Bio/Camera → Measurements → Parameter Bus
+
+2. PROCESS
+   Parameter Bus → Audio Engine → Coupled Oscillators
+   → Governor Check → Coherence Update
+
+3. SHAPE
+   Audio → Mixing Board → EQ/FX → Master Bus
+   (Optional: EQ Mode monitors and stabilizes)
+
+4. VISUALIZE
+   StateVector → IMVL → Visual output
+   StateVector → Module 1 Viz → Spectrum/Flow/Stereo
+
+5. DIALOGUE
+   StateVector → LLM → Semantic interpretation
+   User question → LLM → Substrate-grounded answer
+   Mix change → LLM → Implication warning
+
+6. EXPORT
+   Human decision → Render → Audio + Visual files
+    </pre>
+</div>
+
+<!-- MODULE STATUS -->
+<div class='card' id='modules'>
+    <h2>📦 Module Status</h2>
+    
+    <h3>Module 1: Visualization ✅ COMPLETE</h3>
+    
+    <div class='grid'>
+        <div class='grid-item'>
+            <h4>SpectrumAnalyzer.kt</h4>
+            <p>Real-time FFT showing frequency content per layer</p>
+            <p class='small'>Status: ✅ Built, needs real FFT optimization</p>
+        </div>
+        
+        <div class='grid-item'>
+            <h4>SubstrateFlowViz.kt</h4>
+            <p>Animated energy coupling and flow between layers</p>
+            <p class='small'>Status: ✅ Built, coupling uses heuristics</p>
+        </div>
+        
+        <div class='grid-item'>
+            <h4>StereoFieldViz.kt</h4>
+            <p>Interactive 2D pan/depth field with drag gestures</p>
+            <p class='small'>Status: ✅ Built and interactive</p>
+        </div>
+        
+        <div class='grid-item'>
+            <h4>VisualizationViewModel.kt</h4>
+            <p>30fps update loop, state management</p>
+            <p class='small'>Status: ✅ Built and tested</p>
+        </div>
+    </div>
+    
+    <div class='warn'>
+        <h4>Module 1 Known Debts</h4>
+        <ul>
+            <li>Naive FFT (O(N²)) - MVP okay, needs real FFT for scale</li>
+            <li>Flow coupling uses heuristics; spectral overlap stubbed</li>
+            <li>ViewModel assumes layer audioBuffer is available</li>
+        </ul>
+    </div>
+    
+    <h3>Module 2: Mixing/Shaping/EQ/IMVL 🚧 IN PROGRESS</h3>
+    
+    <div class='grid'>
+        <div class='grid-item'>
+            <h4>M2A: Mixer</h4>
+            <p>Channel strips with faders, mute, solo, pan, depth, sends</p>
+            <p class='small'>Status: 🚧 In progress</p>
+        </div>
+        
+        <div class='grid-item'>
+            <h4>M2B: Shaping</h4>
+            <p>3-band EQ per layer, master EQ, limiter</p>
+            <p class='small'>Status: ⏳ Pending</p>
+        </div>
+        
+        <div class='grid-item'>
+            <h4>M2F: Filters</h4>
+            <p>DSP filters + temporal smoothing/hysteresis</p>
+            <p class='small'>Status: ⏳ Pending</p>
+        </div>
+        
+        <div class='grid-item'>
+            <h4>M2E: EQ Mode</h4>
+            <p>Inverse Maestro stabilizer (closed-loop, not authorship)</p>
+            <p class='small'>Status: ⏳ Pending</p>
+        </div>
+        
+        <div class='grid-item'>
+            <h4>M2V: IMVL</h4>
+            <p>Visual negative-space layer (glaedescope + roots)</p>
+            <p class='small'>Status: ⏳ Pending</p>
+        </div>
+        
+        <div class='grid-item'>
+            <h4>Frozen Interfaces</h4>
+            <p>GoalSpec, StateVector, ParameterBus</p>
+            <p class='small'>Status: 🚧 In progress</p>
+        </div>
+    </div>
+    
+    <h3>Module 3: Synthesis/Export/LLM ⏳ PLANNED</h3>
+    
+    <ul>
+        <li>Real-time audio synthesis (AudioTrack/Oboe)</li>
+        <li>Offline rendering engine</li>
+        <li>WAV/MP3 export</li>
+        <li>LLM translation service</li>
+        <li>Implication analyzer</li>
+        <li>Export consultant (WHERE/WHY/HOW)</li>
+    </ul>
+    
+    <h3>Module 4: Input Integration ⏳ PLANNED</h3>
+    
+    <ul>
+        <li>MediaPipe Pose integration</li>
+        <li>BLE heart rate monitor connection</li>
+        <li>Camera preview and processing</li>
+        <li>Gesture → Parameter mapping</li>
+    </ul>
+</div>
+
+<!-- ROADMAP -->
+<div class='card' id='roadmap'>
+    <h2>🗺️ Roadmap</h2>
+    
+    <h3>Immediate (Next 2 Weeks)</h3>
+    <ul>
+        <li>✅ Complete Module 1 visualization</li>
+        <li>🚧 Build Module 2 mixing board</li>
+        <li>⏳ Implement EQ Mode (Inverse Maestro)</li>
+        <li>⏳ Build IMVL visual layer</li>
+        <li>⏳ Freeze interfaces for Module 3</li>
+    </ul>
+    
+    <h3>Short Term (Weeks 3-4)</h3>
+    <ul>
+        <li>Audio synthesis engine</li>
+        <li>Basic oscillator/filter/envelope implementation</li>
+        <li>Real-time audio output</li>
+        <li>Governor implementation</li>
+        <li>Coherence tracker</li>
+    </ul>
+    
+    <h3>Medium Term (Weeks 5-8)</h3>
+    <ul>
+        <li>LLM translation service</li>
+        <li>Implication analyzer</li>
+        <li>Dialogue interface</li>
+        <li>MediaPipe Pose integration</li>
+        <li>BLE heart rate support</li>
+    </ul>
+    
+    <h3>Long Term (Weeks 9-12)</h3>
+    <ul>
+        <li>Offline rendering</li>
+        <li>WAV/MP3 export</li>
+        <li>Loop recording and analysis</li>
+        <li>Media library and suggestion system</li>
+        <li>Visual rendering pipeline</li>
+        <li>APK packaging and distribution</li>
+    </ul>
+    
+    <h3>Future Explorations</h3>
+    <ul>
+        <li>Multi-user collaborative sessions</li>
+        <li>Organizational role mapping (9 roles × 6 planes)</li>
+        <li>Cavity mode analysis (CONTAIN/ROUTE/RESOLVE)</li>
+        <li>Extended substrate physics modeling</li>
+        <li>Research publication on governance/grace dynamics</li>
+    </ul>
+</div>
+
+<!-- SUBSTRATE THEORY -->
+<div class='card' id='substrate'>
+    <h2>🌊 Substrate Theory Context</h2>
+    
+    <div class='highlight'>
+        <p><strong>M8S7R0 is a working demonstration of substrate physics applied to creative expression.</strong></p>
+    </div>
+    
+    <h3>Core Substrate Concepts</h3>
+    
+    <h4>1. Bounded Phase Manifolds (Loops/Vessels)</h4>
+    <p>A loop is not just a time segment - it's a bounded phase manifold that can be extended without coherence collapse.</p>
+    
+    <div class='math'>
+        <p><strong>Properties:</strong></p>
+        <ul>
+            <li>Finite energy capacity (E_max)</li>
+            <li>Coherence decay over time without refresh</li>
+            <li>Phase continuity at loop boundaries</li>
+            <li>Stable attractor states within bounds</li>
+        </ul>
+    </div>
+    
+    <h4>2. Cavity Modes: CONTAIN / ROUTE / RESOLVE</h4>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>Mode</th>
+                <th>Function</th>
+                <th>Audio Example</th>
+                <th>Failure Mode</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>CONTAIN</strong></td>
+                <td>Hold energy/structure without leaking</td>
+                <td>Bass drone, sustained pad</td>
+                <td>Premature release, drift</td>
+            </tr>
+            <tr>
+                <td><strong>ROUTE</strong></td>
+                <td>Move energy without dissipation</td>
+                <td>Melodic phrase, rhythmic pulse</td>
+                <td>WIP pileup, latency</td>
+            </tr>
+            <tr>
+                <td><strong>RESOLVE</strong></td>
+                <td>Complete structure and release cleanly</td>
+                <td>Cadence, impact, downbeat</td>
+                <td>Forced closure, illegitimate end</td>
+            </tr>
+        </tbody>
+    </table>
+    
+    <h4>3. Lattice Planes (6 dimensions of coordination)</h4>
+    
+    <ol>
+        <li><strong>Sensing:</strong> Detect state of environment/substrate</li>
+        <li><strong>Governance:</strong> Enforce bounds and rules</li>
+        <li><strong>Execution:</strong> Apply force, move energy</li>
+        <li><strong>Verification:</strong> Check validity, test truth</li>
+        <li><strong>Interpretation:</strong> Translate between domains</li>
+        <li><strong>Narrative:</strong> Compress meaning for transmission</li>
+    </ol>
+    
+    <h4>4. The 9 Roles (Organizational Substrate)</h4>
+    
+    <p>Each role is a resonant mode - a specific coupling pattern across planes:</p>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>Role</th>
+                <th>Function</th>
+                <th>Dominant Planes</th>
+                <th>Failure Signature</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>FP</strong> Food Producers</td>
+                <td>Get calories safely</td>
+                <td>Sensing + Execution</td>
+                <td>Sensing uncertain but execution forced → collapse</td>
+            </tr>
+            <tr>
+                <td><strong>MA</strong> Makers/Artisans</td>
+                <td>Turn materials into tools</td>
+                <td>Verification + Execution</td>
+                <td>No verification but resolve forced → brittle errors</td>
+            </tr>
+            <tr>
+                <td><strong>TC</strong> Traders/Carriers</td>
+                <td>Move goods without breaking trust</td>
+                <td>Governance + Execution + Narrative</td>
+                <td>Hidden latency + tight coupling → WIP pileup</td>
+            </tr>
+            <tr>
+                <td><strong>WG</strong> Warriors/Guards</td>
+                <td>Apply force inside boundaries</td>
+                <td>Governance + Execution</td>
+                <td>Governance without grace → punitive brittleness</td>
+            </tr>
+            <tr>
+                <td><strong>LJ</strong> Law-Keepers/Judges</td>
+                <td>Settle disputes with authority</td>
+                <td>Verification + Governance</td>
+                <td>Forced resolve without evidence → illegitimate</td>
+            </tr>
+            <tr>
+                <td><strong>AS</strong> Administrators/Stewards</td>
+                <td>Coordinate resources/schedules</td>
+                <td>Governance + Execution</td>
+                <td>Asked to resolve what should contain → burnout</td>
+            </tr>
+            <tr>
+                <td><strong>SI</strong> Spiritual Interpreters</td>
+                <td>Contain fear/death/unknown</td>
+                <td>Narrative + Interpretation</td>
+                <td>Grace without governance → drift; vice versa → cruelty</td>
+            </tr>
+            <tr>
+                <td><strong>KK</strong> Knowledge Keepers</td>
+                <td>Preserve truth across time</td>
+                <td>Verification + Interpretation</td>
+                <td>Coherence decays without refresh → false certainty</td>
+            </tr>
+            <tr>
+                <td><strong>AR</strong> Artists/Storytellers</td>
+                <td>Compress meaning for sharing</td>
+                <td>Narrative + Execution</td>
+                <td>Narrative decoupled from reality → propaganda</td>
+            </tr>
+        </tbody>
+    </table>
+    
+    <h4>5. Governance + Grace</h4>
+    
+    <div class='grid'>
+        <div class='grid-item'>
+            <h4>Governance</h4>
+            <p><strong>Hard constraints that cannot be violated</strong></p>
+            <ul>
+                <li>Energy bounds (E_max)</li>
+                <li>Compression order (High→Mid→Low)</li>
+                <li>Slew rate limits</li>
+                <li>Coupling bounds</li>
+                <li>Safety limits</li>
+            </ul>
+            <p class='small'>Without governance: chaos, overload, collapse</p>
+        </div>
+        
+        <div class='grid-item'>
+            <h4>Grace</h4>
+            <p><strong>Adaptive steering within bounds</strong></p>
+            <ul>
+                <li>Correction strategy</li>
+                <li>Refresh function R(t)</li>
+                <li>Return bias</li>
+                <li>Intervention budget</li>
+                <li>Explanation depth</li>
+            </ul>
+            <p class='small'>Without grace: brittleness, punitive behavior</p>
+        </div>
+    </div>
+    
+    <div class='critical'>
+        <p><strong>The Central Insight:</strong> Governance without grace is tyranny. Grace without governance is chaos. M8S7R0 balances both.</p>
+    </div>
+</div>
+
+<!-- LLM TRANSLATION LAYER -->
+<div class='card' id='llm'>
+    <h2>🧠 LLM Translation Layer: Substrate Consciousness</h2>
+    
+    <h3>The Translation Problem</h3>
+    
+    <div class='grid'>
+        <div class='grid-item'>
+            <h4>Quantitative (Substrate)</h4>
+            <ul>
+                <li>Energy: 0.73</li>
+                <li>Coupling: 1.2</li>
+                <li>Coherence: 0.81</li>
+                <li>Band ratios: [0.4, 0.35, 0.25]</li>
+                <li>Governor: ACTIVE</li>
+            </ul>
+        </div>
+        
+        <div class='grid-item'>
+            <h4>Semantic (Human)</h4>
+            <ul>
+                <li>"Feels intense"</li>
+                <li>"Layers blend smoothly"</li>
+                <li>"Stays focused"</li>
+                <li>"Bass-heavy, dark timbre"</li>
+                <li>"Energy near max"</li>
+            </ul>
+        </div>
+    </div>
+    
+    <p><strong>Humans think in semantics. Substrate speaks in numbers. LLM translates bidirectionally.</strong></p>
+    
+    <h3>The Lens + Temperament Matrix</h3>
+    
+    <p>Same substrate metrics → different interpretations through lenses and temperaments</p>
+    
+    <table>
+        <thead>
+            <tr>
+                <th></th>
+                <th>Artist</th>
+                <th>Engineer</th>
+                <th>Architect</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>Pragmatic</strong></td>
+                <td>"What works aesthetically"</td>
+                <td>"What optimizes metrics"</td>
+                <td>"What maintains structure"</td>
+            </tr>
+            <tr>
+                <td><strong>Melancholic</strong></td>
+                <td>"Deep, introspective feel"</td>
+                <td>"Pessimistic stability analysis"</td>
+                <td>"Decay-aware planning"</td>
+            </tr>
+            <tr>
+                <td><strong>Choleric</strong></td>
+                <td>"Intense, driving emotion"</td>
+                <td>"Aggressive optimization"</td>
+                <td>"Bold structural decisions"</td>
+            </tr>
+            <tr>
+                <td><strong>Sanguine</strong></td>
+                <td>"Light, playful expression"</td>
+                <td>"Optimistic headroom use"</td>
+                <td>"Spacious, open forms"</td>
+            </tr>
+        </tbody>
+    </table>
+    
+    <h3>LLM Functions</h3>
+    
+    <div class='grid'>
+        <div class='grid-item'>
+            <h4>1. Goal Parser</h4>
+            <p>Semantic goal → Substrate targets</p>
+            <pre>Input: "melancholic meditation"
+Output:
+  energyRange: 0.2-0.4
+  brightness: 0.1-0.3
+  tempo: 60-90 BPM
+  loopLength: 45-120s</pre>
+        </div>
+        
+        <div class='grid-item'>
+            <h4>2. Real-time Monitor</h4>
+            <p>Substrate state → Semantic feedback</p>
+            <pre>Current: energy=0.83
+Goal: energy=0.2-0.4
+
+LLM: "Energy too high for
+melancholic intent. Slow
+your movements."</pre>
+        </div>
+        
+        <div class='grid-item'>
+            <h4>3. Implication Analyzer</h4>
+            <p>Proposed change → Consequences</p>
+            <pre>User: boost HIGH +8dB
+
+LLM: "⚠ Will add brightness
+(0.24→0.61), conflicts with
+dark goal. Also risks
+governor activation."</pre>
+        </div>
+        
+        <div class='grid-item'>
+            <h4>4. Export Consultant</h4>
+            <p>Loop analysis → WHERE/WHY/HOW</p>
+            <pre>Loop: 47.3s, energy 0.83
+
+WHERE: "Bass at 0.0s"
+WHY: "Provides foundation"
+HOW: "Aligns with dominant
+body part pattern"</pre>
+        </div>
+    </div>
+    
+    <h3>Bottleneck Interfaces</h3>
+    
+    <p><strong>Human + LLM collaborate at decision points. LLM never decides alone.</strong></p>
+    
+    <div class='highlight'>
+        <h4>Example Dialogue Flow</h4>
+        <pre>
+1. USER ASKS
+   "Why is my mix muddy?"
+
+2. LLM ANALYZES SUBSTRATE
+   LEFT_ARM + TORSO coupling: 1.7
+   Both in low frequency range
+   Masking each other
+
+3. LLM SUGGESTS
+   "Cut LEFT_ARM at 200Hz by -3dB
+    OR reduce coupling via pinch gesture
+    OR pan LEFT_ARM slightly left"
+
+4. USER CHOOSES
+   [Try Suggestion] [Different Idea] [Show Me Visually]
+
+5. LLM VISUALIZES (if requested)
+   Shows frequency spectrum before/after
+   Shows coupling flow diagram
+
+6. USER DECIDES
+   Accepts, rejects, or modifies suggestion
+        </pre>
+    </div>
+    
+    <h3>EQ Mode: Inverse Maestro</h3>
+    
+    <div class='critical'>
+        <p><strong>Critical Distinction: Stabilizer, NOT Authorship</strong></p>
+        <p>EQ Mode is a closed-loop controller that maintains coherence within a goal by applying <em>minimal corrective deltas</em>. It does not invent, compose, or override user intent.</p>
+    </div>
+    
+    <h4>What EQ Mode CAN Do (Tier 1 - Always)</h4>
+    <ul>
+        <li>Tighten/loosen slew limits</li>
+        <li>Micro-EQ adjustments (harshness/mud control)</li>
+        <li>Small coupling trim</li>
+        <li>Small aperture trim</li>
+        <li>Limiter threshold tweaks</li>
+        <li>High-band softening when governor threatens</li>
+    </ul>
+    
+    <h4>What EQ Mode CAN Do (Tier 2 - User Granted)</h4>
+    <ul>
+        <li>Density adjustment</li>
+        <li>Routing changes</li>
+        <li>Add/remove events</li>
+    </ul>
+    
+    <h4>What EQ Mode CANNOT Do (Tier 3 - Forbidden)</h4>
+    <ul>
+        <li>❌ Invent themes/motifs</li>
+        <li>❌ Change identity/style without user request</li>
+        <li>❌ Override phrasing arc</li>
+        <li>❌ Take hidden actions</li>
+    </ul>
+    
+    <h4>Control Logic</h4>
+    <pre>
+Calculate divergence:
+  d = weighted_error_norm(current_state, goal_targets)
+  d1 = rate_of_change(d)
+
+If d1 is high (diverging fast):
+  → Apply fast stabilizers
+    - Reduce slew limits
+    - Shave high frequencies
+    - Trim coupling spikes
+    - Narrow aperture slightly
+
+If d is high but d1 is low (stable divergence):
+  → Apply slow corrections
+    - Micro-EQ adjustments
+    - Rebalance band ratios gently
+
+If governor is active:
+  → Reduce load immediately
+    - Preserve low-band (foundational)
+    - Compress high → mid → low
+    - Do NOT add novelty
+    </pre>
+    
+    <h4>Transparency Requirements</h4>
+    <ul>
+        <li>All EQ Mode actions logged</li>
+        <li>Reasoning explained at user-selected depth (off/brief/full)</li>
+        <li>Divergence (d) and drift (d1) meters visible</li>
+        <li>User can disable at any time</li>
+        <li>User can override any suggestion</li>
+    </ul>
+</div>
+
+<!-- FOOTER -->
+<div class='card'>
+    <h2>📚 Document Status</h2>
+    <p><strong>Version:</strong> 2.0 (January 2026)</p>
+    <p><strong>Last Updated:</strong> Module 2 specification freeze</p>
+    <p><strong>Completeness:</strong> Comprehensive through Module 2; Module 3 planned</p>
+    
+    <h3>This Document Contains</h3>
+    <ul>
+        <li>✅ Complete origin story and evolution</li>
+        <li>✅ Core vision and design principles</li>
+        <li>✅ Mathematical foundations</li>
+        <li>✅ Complete system architecture</li>
+        <li>✅ Module status and roadmap</li>
+        <li>✅ Substrate theory context</li>
+        <li>✅ LLM translation layer design</li>
+        <li>✅ EQ Mode (Inverse Maestro) specification</li>
+    </ul>
+    
+    <h3>What This Document Is For</h3>
+    <ul>
+        <li>Understanding the complete project vision</li>
+        <li>Maintaining coherence across development</li>
+        <li>Onboarding new collaborators</li>
+        <li>Reference during implementation</li>
+        <li>Foundation for future research/publication</li>
+    </ul>
+    
+    <div class='quote'>
+        <p>"This is not an app. This is a personal instrument."</p>
+        <p>"Governance and grace preserve coherence while enabling expressive freedom."</p>
+        <p>"The LLM is substrate consciousness - translating between quantitative metrics and qualitative meaning."</p>
+    </div>
+</div>
+
+</div>
+</body>
+</html>

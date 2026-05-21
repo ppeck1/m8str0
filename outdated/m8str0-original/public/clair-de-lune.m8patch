@@ -1,0 +1,185 @@
+{
+  "version": "1.0",
+  "id": "00000000-0000-4000-a000-clairdelune001",
+  "name": "Clair de Lune",
+  "createdAt": "2025-01-01T00:00:00.000Z",
+  "modifiedAt": "2025-01-01T00:00:00.000Z",
+  "transport": {
+    "bpm": 54,
+    "loopBeats": 8,
+    "maxBeats": 960,
+    "timeSignature": [4, 4],
+    "segments": [],
+    "quantize": "1/8"
+  },
+  "nodes": {
+    "seq-main": {
+      "id": "seq-main",
+      "type": "Sequencer",
+      "label": "Melody",
+      "params": {
+        "steps": 16,
+        "length": 16,
+        "rate": 2,
+        "mode": "forward",
+        "step_0":  415.30,
+        "step_1":  369.99,
+        "step_2":  311.13,
+        "step_3":  277.18,
+        "step_4":  311.13,
+        "step_5":  369.99,
+        "step_6":  415.30,
+        "step_7":  466.16,
+        "step_8":  415.30,
+        "step_9":  369.99,
+        "step_10": 311.13,
+        "step_11": 277.18,
+        "step_12": 246.94,
+        "step_13": 233.08,
+        "step_14": 207.65,
+        "step_15": 184.99
+      },
+      "ui": { "x": 60, "y": 60, "collapsed": false }
+    },
+    "lfo-moon": {
+      "id": "lfo-moon",
+      "type": "LFO",
+      "label": "Moonlight",
+      "params": { "frequency": 0.04, "shape": "sine", "amplitude": 1, "offset": 0.5, "phase": 0 },
+      "ui": { "x": 60, "y": 340, "collapsed": false }
+    },
+    "osc-main": {
+      "id": "osc-main",
+      "type": "Oscillator",
+      "label": "Voice",
+      "params": { "frequency": 0.001, "shape": "sine", "detune": 0 },
+      "ui": { "x": 320, "y": 60, "collapsed": false }
+    },
+    "filter-main": {
+      "id": "filter-main",
+      "type": "Filter",
+      "label": "Tone",
+      "params": { "filterType": "lowpass", "frequency": 1400, "Q": 2.0 },
+      "ui": { "x": 520, "y": 60, "collapsed": false }
+    },
+    "reverb-hall": {
+      "id": "reverb-hall",
+      "type": "Reverb",
+      "label": "Hall",
+      "params": { "roomSize": 0.9, "decay": 3.8, "mix": 0.65, "preDelay": 18 },
+      "ui": { "x": 700, "y": 60, "collapsed": false }
+    },
+    "gain-out": {
+      "id": "gain-out",
+      "type": "Gain",
+      "label": "Volume",
+      "params": { "gain": 0.38 },
+      "ui": { "x": 880, "y": 60, "collapsed": false }
+    },
+    "wave-out": {
+      "id": "wave-out",
+      "type": "WaveformOut",
+      "label": "Waveform",
+      "params": { "lineWidth": 2, "gain": 1, "fftSize": "2048", "smoothing": 0.9 },
+      "ui": { "x": 1060, "y": 60, "collapsed": false }
+    },
+    "expr-out": {
+      "id": "expr-out",
+      "type": "ExpressionOut",
+      "label": "Expression",
+      "params": { "resolution": "medium", "speed": 0.2, "complexity": 0.35, "decay": 0.992 },
+      "ui": { "x": 1060, "y": 270, "collapsed": false }
+    },
+    "kaleido-out": {
+      "id": "kaleido-out",
+      "type": "KaleidoscopeOut",
+      "label": "Kaleidoscope",
+      "params": { "slices": 12, "rotation": 0, "zoom": 1.4 },
+      "ui": { "x": 1060, "y": 480, "collapsed": false }
+    },
+    "comp-out": {
+      "id": "comp-out",
+      "type": "CompositeOut",
+      "label": "Composite",
+      "params": { "blend": 0.45, "blendMode": "overlay" },
+      "ui": { "x": 1060, "y": 680, "collapsed": false }
+    }
+  },
+  "edges": [
+    {
+      "id": "e-seq-osc",
+      "from": { "nodeId": "seq-main", "portId": "out_value" },
+      "to":   { "nodeId": "osc-main", "portId": "in_freq"   },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "e-osc-filter",
+      "from": { "nodeId": "osc-main",    "portId": "out_signal" },
+      "to":   { "nodeId": "filter-main", "portId": "in_signal"  },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "e-filter-reverb",
+      "from": { "nodeId": "filter-main", "portId": "out_signal" },
+      "to":   { "nodeId": "reverb-hall", "portId": "in_signal"  },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "e-reverb-gain",
+      "from": { "nodeId": "reverb-hall", "portId": "out_signal" },
+      "to":   { "nodeId": "gain-out",    "portId": "in_signal"  },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "e-gain-wave",
+      "from": { "nodeId": "gain-out", "portId": "out_signal" },
+      "to":   { "nodeId": "wave-out", "portId": "in_signal"  },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "e-lfo-cutoff",
+      "from": { "nodeId": "lfo-moon",    "portId": "out_value" },
+      "to":   { "nodeId": "filter-main", "portId": "in_cutoff" },
+      "enabled": true, "gain": 350, "polarity": 1, "slewMs": 80, "tags": []
+    },
+    {
+      "id": "e-lfo-color",
+      "from": { "nodeId": "lfo-moon", "portId": "out_value" },
+      "to":   { "nodeId": "expr-out", "portId": "in_color"  },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "e-lfo-speed",
+      "from": { "nodeId": "lfo-moon", "portId": "out_value" },
+      "to":   { "nodeId": "expr-out", "portId": "in_speed"  },
+      "enabled": true, "gain": 0.3, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "e-lfo-rotation",
+      "from": { "nodeId": "lfo-moon",   "portId": "out_value"   },
+      "to":   { "nodeId": "kaleido-out","portId": "in_rotation" },
+      "enabled": true, "gain": 0.2, "polarity": 1, "slewMs": 0, "tags": []
+    }
+  ],
+  "dock": { "panels": [] },
+  "theme": {
+    "--bg":           "#060810",
+    "--surface":      "#0d1120",
+    "--surface-2":    "#141a30",
+    "--accent-1":     "#3a6fbf",
+    "--accent-2":     "#5db8d8",
+    "--node-audio":   "#6090e0",
+    "--node-control": "#4a9eff",
+    "--node-visual":  "#8ab4f8",
+    "--node-input":   "#a0c4ff",
+    "--text":         "#d8e8f8",
+    "--text-dim":     "#6080a8",
+    "--border":       "#1a2440",
+    "--warn":         "#ffa500",
+    "--critical":     "#ff4444"
+  },
+  "palettes": {
+    "waveform":   { "mode": "single",   "colorA": "#5db8d8" },
+    "expression": { "mode": "gradient", "colorA": "#1a3a7a", "colorB": "#5db8d8" }
+  }
+}

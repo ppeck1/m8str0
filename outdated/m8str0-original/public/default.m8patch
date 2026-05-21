@@ -1,0 +1,161 @@
+{
+  "version": "1.0",
+  "id": "00000000-0000-0000-0000-prismaticflow",
+  "name": "Prismatic Flow",
+  "createdAt": "2025-01-01T00:00:00.000Z",
+  "modifiedAt": "2025-01-01T00:00:00.000Z",
+  "transport": {
+    "bpm": 96,
+    "loopBeats": 32,
+    "maxBeats": 960,
+    "timeSignature": [4, 4],
+    "segments": [],
+    "quantize": "1/16"
+  },
+  "nodes": {
+    "lfo-color-000001": {
+      "id": "lfo-color-000001", "type": "LFO", "label": "Color LFO",
+      "params": { "frequency": 0.12, "shape": "sine", "amplitude": 1, "offset": 0.5, "phase": 0 },
+      "ui": { "x": 80, "y": 60, "collapsed": false }
+    },
+    "lfo-motion-000002": {
+      "id": "lfo-motion-000002", "type": "LFO", "label": "Motion LFO",
+      "params": { "frequency": 0.8, "shape": "triangle", "amplitude": 1, "offset": 0, "phase": 0 },
+      "ui": { "x": 80, "y": 270, "collapsed": false }
+    },
+    "lfo-energy-000003": {
+      "id": "lfo-energy-000003", "type": "LFO", "label": "Energy LFO",
+      "params": { "frequency": 4, "shape": "sine", "amplitude": 1, "offset": 0.5, "phase": 0 },
+      "ui": { "x": 80, "y": 480, "collapsed": false }
+    },
+    "const-dens-000004": {
+      "id": "const-dens-000004", "type": "Constant", "label": "Density",
+      "params": { "value": 0.65 },
+      "ui": { "x": 80, "y": 670, "collapsed": false }
+    },
+    "osc-main-000005": {
+      "id": "osc-main-000005", "type": "Oscillator", "label": "Main Osc",
+      "params": { "frequency": 220, "shape": "sawtooth", "detune": 0 },
+      "ui": { "x": 320, "y": 270, "collapsed": false }
+    },
+    "filter-main-000006": {
+      "id": "filter-main-000006", "type": "Filter", "label": "Resonant Filter",
+      "params": { "filterType": "lowpass", "frequency": 800, "Q": 3.5 },
+      "ui": { "x": 540, "y": 270, "collapsed": false }
+    },
+    "gain-main-000007": {
+      "id": "gain-main-000007", "type": "Gain", "label": "Output Gain",
+      "params": { "gain": 0.35 },
+      "ui": { "x": 740, "y": 270, "collapsed": false }
+    },
+    "wave-out-000008": {
+      "id": "wave-out-000008", "type": "WaveformOut", "label": "Waveform",
+      "params": { "lineWidth": 2, "gain": 1, "fftSize": "2048", "smoothing": 0.8 },
+      "ui": { "x": 960, "y": 60, "collapsed": false }
+    },
+    "expr-out-000009": {
+      "id": "expr-out-000009", "type": "ExpressionOut", "label": "Expression",
+      "params": { "resolution": "medium", "speed": 0.5, "complexity": 0.6, "decay": 0.97 },
+      "ui": { "x": 960, "y": 270, "collapsed": false }
+    },
+    "kaleido-out-000010": {
+      "id": "kaleido-out-000010", "type": "KaleidoscopeOut", "label": "Kaleidoscope",
+      "params": { "slices": 8, "rotation": 0, "zoom": 1.2 },
+      "ui": { "x": 960, "y": 490, "collapsed": false }
+    },
+    "comp-out-000011": {
+      "id": "comp-out-000011", "type": "CompositeOut", "label": "Composite",
+      "params": { "blend": 0.15, "blendMode": "screen" },
+      "ui": { "x": 960, "y": 700, "collapsed": false }
+    }
+  },
+  "edges": [
+    {
+      "id": "edge-00000001",
+      "from": { "nodeId": "osc-main-000005",    "portId": "out_signal" },
+      "to":   { "nodeId": "filter-main-000006", "portId": "in_signal"  },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "edge-00000002",
+      "from": { "nodeId": "filter-main-000006", "portId": "out_signal" },
+      "to":   { "nodeId": "gain-main-000007",   "portId": "in_signal"  },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "edge-00000003",
+      "from": { "nodeId": "gain-main-000007", "portId": "out_signal" },
+      "to":   { "nodeId": "wave-out-000008",  "portId": "in_signal"  },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "edge-00000004",
+      "from": { "nodeId": "lfo-motion-000002", "portId": "out_value"  },
+      "to":   { "nodeId": "filter-main-000006","portId": "in_cutoff"  },
+      "enabled": true, "gain": 600, "polarity": 1, "slewMs": 20, "tags": []
+    },
+    {
+      "id": "edge-00000005",
+      "from": { "nodeId": "lfo-color-000001", "portId": "out_value" },
+      "to":   { "nodeId": "expr-out-000009",  "portId": "in_color"  },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "edge-00000006",
+      "from": { "nodeId": "lfo-motion-000002", "portId": "out_value" },
+      "to":   { "nodeId": "expr-out-000009",   "portId": "in_speed"  },
+      "enabled": true, "gain": 0.6, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "edge-00000007",
+      "from": { "nodeId": "lfo-energy-000003", "portId": "out_value" },
+      "to":   { "nodeId": "expr-out-000009",   "portId": "in_energy" },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "edge-00000008",
+      "from": { "nodeId": "const-dens-000004", "portId": "out_value"  },
+      "to":   { "nodeId": "expr-out-000009",   "portId": "in_density" },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "edge-00000009",
+      "from": { "nodeId": "lfo-color-000001",  "portId": "out_value"   },
+      "to":   { "nodeId": "kaleido-out-000010","portId": "in_rotation" },
+      "enabled": true, "gain": 45, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "edge-00000010",
+      "from": { "nodeId": "expr-out-000009",   "portId": "out_texture" },
+      "to":   { "nodeId": "kaleido-out-000010","portId": "in_texture"  },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "edge-00000011",
+      "from": { "nodeId": "expr-out-000009", "portId": "out_texture"   },
+      "to":   { "nodeId": "comp-out-000011", "portId": "in_expression" },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    }
+  ],
+  "dock": { "panels": [] },
+  "theme": {
+    "--bg":           "#0a0a0f",
+    "--surface":      "#14141e",
+    "--surface-2":    "#1e1e2e",
+    "--accent-1":     "#7c5cbf",
+    "--accent-2":     "#3fa7c7",
+    "--node-audio":   "#ff8e53",
+    "--node-control": "#4a9eff",
+    "--node-visual":  "#b794f6",
+    "--node-input":   "#ffd93d",
+    "--text":         "#e8e8f0",
+    "--text-dim":     "#8888aa",
+    "--border":       "#2a2a3e",
+    "--warn":         "#ffa500",
+    "--critical":     "#ff4444"
+  },
+  "palettes": {
+    "waveform":   { "mode": "single",   "colorA": "#ff8e53" },
+    "expression": { "mode": "gradient", "colorA": "#7c5cbf", "colorB": "#3fa7c7" }
+  }
+}

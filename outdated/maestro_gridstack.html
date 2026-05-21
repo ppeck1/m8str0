@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>M⁸stro - GridStack Layout</title>
+    
+    <!-- GridStack CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gridstack@9.2.0/dist/gridstack.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gridstack@9.2.0/dist/gridstack-extra.min.css" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #000;
+            color: #e0e0e0;
+        }
+        
+        #app {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* Header */
+        #header {
+            background: linear-gradient(135deg, #0a0a1a 0%, #1a1a2e 100%);
+            border-bottom: 2px solid #2a2a4a;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            height: 50px;
+            gap: 20px;
+            flex-shrink: 0;
+        }
+        
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(90deg, #4a9eff, #6bcf7f, #ffd93d, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 1px;
+        }
+        
+        .layout-controls {
+            margin-left: auto;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            background: #2a2a4a;
+            border: 1px solid #4a4a6a;
+            color: #e0e0e0;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: all 0.2s;
+        }
+        
+        .btn:hover {
+            background: #3a3a5a;
+            border-color: #6a6a8a;
+        }
+        
+        /* GridStack Workspace */
+        #workspace {
+            flex: 1;
+            background: #0a0a0a;
+            overflow: auto;
+        }
+        
+        .grid-stack {
+            background: #0a0a0a;
+        }
+        
+        /* Custom GridStack Item Styling */
+        .grid-stack-item {
+            background: transparent !important;
+        }
+        
+        .grid-stack-item-content {
+            background: #12131a;
+            border: 2px solid #2a2a4a;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            transition: box-shadow 0.2s, border-color 0.2s;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .grid-stack-item.ui-draggable-dragging .grid-stack-item-content {
+            box-shadow: 0 8px 24px rgba(74, 158, 255, 0.4);
+            border-color: #4a9eff;
+        }
+        
+        .grid-stack-item.ui-resizable-resizing .grid-stack-item-content {
+            box-shadow: 0 8px 24px rgba(107, 207, 127, 0.4);
+            border-color: #6bcf7f;
+        }
+        
+        /* Panel Header */
+        .panel-header {
+            padding: 10px 16px;
+            background: #1a1a2e;
+            border-bottom: 1px solid #2a2a3a;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #8a8a9a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: move;
+            user-select: none;
+            flex-shrink: 0;
+        }
+        
+        .panel-header .drag-handle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .panel-header .drag-icon {
+            color: #4a4a6a;
+            font-size: 14px;
+        }
+        
+        .panel-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        
+        .panel-btn {
+            background: none;
+            border: none;
+            color: #6a6a7a;
+            cursor: pointer;
+            font-size: 12px;
+            padding: 2px 4px;
+            transition: color 0.2s;
+        }
+        
+        .panel-btn:hover {
+            color: #4a9eff;
+        }
+        
+        .panel-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+        
+        /* Input Modules */
+        .input-module {
+            background: #1a1a2e;
+            border: 2px solid #2a2a4a;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+        
+        .input-module.active {
+            border-color: #4a9eff;
+            box-shadow: 0 0 20px rgba(74, 158, 255, 0.3);
+        }
+        
+        .module-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .module-icon {
+            font-size: 24px;
+        }
+        
+        .module-name {
+            font-size: 13px;
+            font-weight: 600;
+            flex: 1;
+            margin-left: 12px;
+        }
+        
+        .module-toggle {
+            width: 40px;
+            height: 20px;
+            background: #2a2a3a;
+            border-radius: 10px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .module-toggle.active {
+            background: #4a9eff;
+        }
+        
+        .module-toggle::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #fff;
+            top: 2px;
+            left: 2px;
+            transition: all 0.3s;
+        }
+        
+        .module-toggle.active::after {
+            left: 22px;
+        }
+        
+        .param-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            margin-bottom: 8px;
+        }
+        
+        .param-label {
+            color: #8a8a9a;
+        }
+        
+        .param-value {
+            color: #4a9eff;
+            font-weight: 600;
+        }
+        
+        /* Canvas */
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        
+        .canvas-container {
+            width: 100%;
+            height: 100%;
+            background: #0a0a0a;
+        }
+        
+        /* Biometric Display */
+        .biometric-display {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            height: 100%;
+        }
+        
+        .bio-metric {
+            text-align: center;
+        }
+        
+        .bio-label {
+            font-size: 10px;
+            color: #6a6a7a;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        
+        .bio-value {
+            font-size: 48px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #ff6b6b, #ff8e8e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        /* Routing Matrix */
+        .routing-grid {
+            display: grid;
+            gap: 2px;
+            margin-top: 10px;
+        }
+        
+        .mapping-cell {
+            background: #1a1a2e;
+            border: 1px solid #2a2a3a;
+            padding: 8px;
+            font-size: 10px;
+            text-align: center;
+        }
+        
+        .mapping-cell.header {
+            background: #2a2a3a;
+            font-weight: 600;
+            color: #8a8a9a;
+        }
+        
+        .mapping-cell.connection {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .mapping-cell.connection:hover {
+            background: #2a2a4a;
+        }
+        
+        .mapping-cell.connection.active {
+            background: #4a9eff;
+            color: #000;
+        }
+        
+        /* Metrics */
+        .metrics-display {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .metric-row {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        
+        .metric-label {
+            font-size: 10px;
+            color: #8a8a9a;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .metric-bar {
+            height: 8px;
+            background: #1a1a2e;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .metric-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+        
+        .metric-aperture { background: #4a9eff; }
+        .metric-coupling { background: #6bcf7f; }
+        .metric-low { background: #ff6b6b; }
+        .metric-mid { background: #ffd93d; }
+        .metric-high { background: #ff8e53; }
+        .metric-coherence { background: #b794f6; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div id="header">
+            <div class="logo">M⁸stro</div>
+            <div class="layout-controls">
+                <button class="btn" onclick="layoutManager.reset()">Reset Layout</button>
+                <button class="btn" onclick="layoutManager.save()">Save Layout</button>
+                <button class="btn" onclick="layoutManager.load()">Load Layout</button>
+                <button class="btn" onclick="layoutManager.toggleLock()" id="lockBtn">🔒 Lock</button>
+                <button class="btn" onclick="layoutManager.addPanel()">+ Add Panel</button>
+            </div>
+        </div>
+        
+        <div id="workspace">
+            <div class="grid-stack">
+                <!-- Input Modules -->
+                <div class="grid-stack-item" gs-w="3" gs-h="6" gs-x="0" gs-y="0">
+                    <div class="grid-stack-item-content">
+                        <div class="panel-header">
+                            <div class="drag-handle">
+                                <span class="drag-icon">⋮⋮</span>
+                                <span>Input Modules</span>
+                            </div>
+                            <div class="panel-controls">
+                                <button class="panel-btn" onclick="togglePanel(this)">−</button>
+                            </div>
+                        </div>
+                        <div class="panel-content">
+                            <!-- Webcam Module -->
+                            <div class="input-module" data-module="webcam">
+                                <div class="module-header">
+                                    <span class="module-icon">📹</span>
+                                    <span class="module-name">Spatial (Webcam)</span>
+                                    <div class="module-toggle" onclick="toggleModule('webcam', this)"></div>
+                                </div>
+                                <div class="param-row">
+                                    <span class="param-label">X Position</span>
+                                    <span class="param-value" id="webcam-x">0.00</span>
+                                </div>
+                                <div class="param-row">
+                                    <span class="param-label">Y Position</span>
+                                    <span class="param-value" id="webcam-y">0.00</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Audio Module -->
+                            <div class="input-module" data-module="audio">
+                                <div class="module-header">
+                                    <span class="module-icon">🎤</span>
+                                    <span class="module-name">Audio (Mic)</span>
+                                    <div class="module-toggle" onclick="toggleModule('audio', this)"></div>
+                                </div>
+                                <div class="param-row">
+                                    <span class="param-label">Amplitude</span>
+                                    <span class="param-value" id="audio-amp">0.00</span>
+                                </div>
+                                <div class="param-row">
+                                    <span class="param-label">Pitch</span>
+                                    <span class="param-value" id="audio-pitch">0.00</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Biometric Module -->
+                            <div class="input-module" data-module="biometric">
+                                <div class="module-header">
+                                    <span class="module-icon">💗</span>
+                                    <span class="module-name">Biometric (HR)</span>
+                                    <div class="module-toggle" onclick="toggleModule('biometric', this)"></div>
+                                </div>
+                                <div class="param-row">
+                                    <span class="param-label">Heart Rate</span>
+                                    <span class="param-value" id="bio-hr">--</span>
+                                </div>
+                                <div class="param-row">
+                                    <span class="param-label">HRV</span>
+                                    <span class="param-value" id="bio-hrv">--</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Expression Output -->
+                <div class="grid-stack-item" gs-w="6" gs-h="6" gs-x="3" gs-y="0">
+                    <div class="grid-stack-item-content">
+                        <div class="panel-header">
+                            <div class="drag-handle">
+                                <span class="drag-icon">⋮⋮</span>
+                                <span>Expression Output</span>
+                            </div>
+                        </div>
+                        <div class="panel-content canvas-container" style="padding: 0;">
+                            <canvas id="expressionCanvas"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Biometric Monitor -->
+                <div class="grid-stack-item" gs-w="3" gs-h="3" gs-x="9" gs-y="0">
+                    <div class="grid-stack-item-content">
+                        <div class="panel-header">
+                            <div class="drag-handle">
+                                <span class="drag-icon">⋮⋮</span>
+                                <span>Biometric Monitor</span>
+                            </div>
+                        </div>
+                        <div class="panel-content">
+                            <div class="biometric-display">
+                                <div class="bio-metric">
+                                    <div class="bio-label">Heart Rate</div>
+                                    <div class="bio-value" id="bioHR">--</div>
+                                </div>
+                                <div class="bio-metric">
+                                    <div class="bio-label">HRV</div>
+                                    <div class="bio-value" id="bioHRV">--</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Output Metrics -->
+                <div class="grid-stack-item" gs-w="3" gs-h="3" gs-x="9" gs-y="3">
+                    <div class="grid-stack-item-content">
+                        <div class="panel-header">
+                            <div class="drag-handle">
+                                <span class="drag-icon">⋮⋮</span>
+                                <span>Output Metrics</span>
+                            </div>
+                        </div>
+                        <div class="panel-content">
+                            <div class="metrics-display">
+                                <div class="metric-row">
+                                    <div class="metric-label">Aperture</div>
+                                    <div class="metric-bar">
+                                        <div class="metric-fill metric-aperture" id="metric-aperture" style="width: 50%"></div>
+                                    </div>
+                                </div>
+                                <div class="metric-row">
+                                    <div class="metric-label">Coupling</div>
+                                    <div class="metric-bar">
+                                        <div class="metric-fill metric-coupling" id="metric-coupling" style="width: 50%"></div>
+                                    </div>
+                                </div>
+                                <div class="metric-row">
+                                    <div class="metric-label">Low Band</div>
+                                    <div class="metric-bar">
+                                        <div class="metric-fill metric-low" id="metric-low" style="width: 30%"></div>
+                                    </div>
+                                </div>
+                                <div class="metric-row">
+                                    <div class="metric-label">Mid Band</div>
+                                    <div class="metric-bar">
+                                        <div class="metric-fill metric-mid" id="metric-mid" style="width: 60%"></div>
+                                    </div>
+                                </div>
+                                <div class="metric-row">
+                                    <div class="metric-label">High Band</div>
+                                    <div class="metric-bar">
+                                        <div class="metric-fill metric-high" id="metric-high" style="width: 40%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Routing Matrix -->
+                <div class="grid-stack-item" gs-w="9" gs-h="3" gs-x="0" gs-y="6">
+                    <div class="grid-stack-item-content">
+                        <div class="panel-header">
+                            <div class="drag-handle">
+                                <span class="drag-icon">⋮⋮</span>
+                                <span>Routing Matrix</span>
+                            </div>
+                        </div>
+                        <div class="panel-content">
+                            <div id="routingMatrix"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GridStack JS -->
+    <script src="https://cdn.jsdelivr.net/npm/gridstack@9.2.0/dist/gridstack-all.js"></script>
+
+    <script>
+        // === LAYOUT MANAGER ===
+        class LayoutManager {
+            constructor() {
+                this.grid = null;
+                this.locked = false;
+                this.init();
+            }
+            
+            init() {
+                // Initialize GridStack with options
+                this.grid = GridStack.init({
+                    column: 12,
+                    cellHeight: 80,
+                    margin: 2,
+                    float: true,
+                    animate: true,
+                    resizable: {
+                        handles: 'e, se, s, sw, w'
+                    },
+                    draggable: {
+                        handle: '.panel-header'
+                    }
+                });
+                
+                // Load saved layout if exists
+                this.loadFromStorage();
+                
+                // Save on change
+                this.grid.on('change', () => {
+                    this.saveToStorage();
+                    this.handleCanvasResize();
+                });
+            }
+            
+            toggleLock() {
+                this.locked = !this.locked;
+                
+                if (this.locked) {
+                    this.grid.disable();
+                    document.getElementById('lockBtn').textContent = '🔓 Unlock';
+                } else {
+                    this.grid.enable();
+                    document.getElementById('lockBtn').textContent = '🔒 Lock';
+                }
+            }
+            
+            save() {
+                const layout = this.grid.save();
+                localStorage.setItem('maestro-gridstack-layout', JSON.stringify(layout));
+                console.log('Layout saved!', layout);
+            }
+            
+            load() {
+                const saved = localStorage.getItem('maestro-gridstack-layout');
+                if (saved) {
+                    const layout = JSON.parse(saved);
+                    this.grid.load(layout);
+                    console.log('Layout loaded!', layout);
+                } else {
+                    console.log('No saved layout found');
+                }
+            }
+            
+            saveToStorage() {
+                // Auto-save on every change
+                const layout = this.grid.save();
+                localStorage.setItem('maestro-gridstack-autosave', JSON.stringify(layout));
+            }
+            
+            loadFromStorage() {
+                // Auto-load on init
+                const saved = localStorage.getItem('maestro-gridstack-autosave');
+                if (saved) {
+                    const layout = JSON.parse(saved);
+                    this.grid.load(layout);
+                }
+            }
+            
+            reset() {
+                // Clear saved layout and reload page
+                localStorage.removeItem('maestro-gridstack-layout');
+                localStorage.removeItem('maestro-gridstack-autosave');
+                location.reload();
+            }
+            
+            addPanel() {
+                // Add a new blank panel
+                const panelId = 'panel-' + Date.now();
+                this.grid.addWidget({
+                    w: 3,
+                    h: 3,
+                    content: `
+                        <div class="panel-header">
+                            <div class="drag-handle">
+                                <span class="drag-icon">⋮⋮</span>
+                                <span>New Panel</span>
+                            </div>
+                            <div class="panel-controls">
+                                <button class="panel-btn" onclick="layoutManager.removePanel('${panelId}')">×</button>
+                            </div>
+                        </div>
+                        <div class="panel-content">
+                            <p style="color: #6a6a7a;">Empty panel - customize me!</p>
+                        </div>
+                    `
+                });
+            }
+            
+            removePanel(id) {
+                const items = this.grid.getGridItems();
+                items.forEach(item => {
+                    if (item.querySelector('#' + id)) {
+                        this.grid.removeWidget(item);
+                    }
+                });
+            }
+            
+            handleCanvasResize() {
+                // Resize canvas when its container changes
+                const canvas = document.getElementById('expressionCanvas');
+                if (canvas) {
+                    const container = canvas.closest('.grid-stack-item-content');
+                    canvas.width = container.offsetWidth;
+                    canvas.height = container.offsetHeight - 41; // Subtract header
+                }
+            }
+        }
+        
+        // === GLOBAL FUNCTIONS ===
+        const layoutManager = new LayoutManager();
+        
+        function togglePanel(btn) {
+            const panel = btn.closest('.grid-stack-item-content');
+            const content = panel.querySelector('.panel-content');
+            
+            if (content.style.display === 'none') {
+                content.style.display = 'block';
+                btn.textContent = '−';
+            } else {
+                content.style.display = 'none';
+                btn.textContent = '+';
+            }
+        }
+        
+        function toggleModule(name, toggle) {
+            toggle.classList.toggle('active');
+            const module = toggle.closest('.input-module');
+            module.classList.toggle('active');
+            console.log(`Module ${name} toggled`);
+        }
+        
+        function toggleConnection(cell) {
+            cell.classList.toggle('active');
+            cell.textContent = cell.classList.contains('active') ? '●' : '○';
+        }
+        
+        // === CANVAS ANIMATION ===
+        const canvas = document.getElementById('expressionCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        function initCanvas() {
+            const container = canvas.closest('.grid-stack-item-content');
+            canvas.width = container.offsetWidth;
+            canvas.height = container.offsetHeight - 41;
+        }
+        
+        function drawExpression() {
+            if (canvas.width === 0 || canvas.height === 0) {
+                requestAnimationFrame(drawExpression);
+                return;
+            }
+            
+            ctx.fillStyle = '#0a0a0a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            const time = Date.now() * 0.001;
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            
+            // Draw animated circles
+            for (let i = 0; i < 3; i++) {
+                const radius = 50 + i * 40 + Math.sin(time + i) * 20;
+                const gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
+                
+                const colors = [
+                    ['rgba(74, 158, 255, 0.3)', 'rgba(74, 158, 255, 0)'],
+                    ['rgba(107, 207, 127, 0.3)', 'rgba(107, 207, 127, 0)'],
+                    ['rgba(255, 107, 107, 0.3)', 'rgba(255, 107, 107, 0)']
+                ];
+                
+                gradient.addColorStop(0, colors[i][0]);
+                gradient.addColorStop(1, colors[i][1]);
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            requestAnimationFrame(drawExpression);
+        }
+        
+        // === ROUTING MATRIX ===
+        function initRoutingMatrix() {
+            const matrix = document.getElementById('routingMatrix');
+            const inputs = ['Webcam', 'Audio', 'Text', 'Bio'];
+            const outputs = ['Aperture', 'Coupling', 'Low', 'Mid'];
+            
+            let html = `
+                <div class="routing-grid" style="grid-template-columns: 100px repeat(${outputs.length}, 1fr);">
+                    <div class="mapping-cell header"></div>
+            `;
+            
+            outputs.forEach(output => {
+                html += `<div class="mapping-cell header">${output}</div>`;
+            });
+            
+            inputs.forEach((input, i) => {
+                html += `<div class="mapping-cell header">${input}</div>`;
+                outputs.forEach((output, j) => {
+                    const active = (i + j) % 2 === 0;
+                    html += `
+                        <div class="mapping-cell connection ${active ? 'active' : ''}" 
+                             onclick="toggleConnection(this)">
+                            ${active ? '●' : '○'}
+                        </div>
+                    `;
+                });
+            });
+            
+            html += '</div>';
+            matrix.innerHTML = html;
+        }
+        
+        // === INIT ===
+        window.addEventListener('load', () => {
+            initCanvas();
+            initRoutingMatrix();
+            drawExpression();
+            
+            // Update biometric values
+            setInterval(() => {
+                const hr = 60 + Math.floor(Math.random() * 30);
+                const hrv = (0.5 + Math.random() * 0.5).toFixed(2);
+                
+                document.getElementById('bio-hr').textContent = hr;
+                document.getElementById('bio-hrv').textContent = hrv;
+                document.getElementById('bioHR').textContent = hr;
+                document.getElementById('bioHRV').textContent = hrv;
+                
+                // Update metrics
+                document.getElementById('metric-aperture').style.width = (Math.random() * 100) + '%';
+                document.getElementById('metric-coupling').style.width = (Math.random() * 100) + '%';
+                document.getElementById('metric-low').style.width = (Math.random() * 100) + '%';
+                document.getElementById('metric-mid').style.width = (Math.random() * 100) + '%';
+                document.getElementById('metric-high').style.width = (Math.random() * 100) + '%';
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

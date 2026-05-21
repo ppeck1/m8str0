@@ -1,0 +1,66 @@
+<!doctype html>
+<html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>M⁸stro: Module 1 → 2 Handoff</title>
+<style>
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:22px;max-width:980px;line-height:1.35}
+h1,h2,h3{line-height:1.15}
+.card{border:1px solid #e6e6e6;border-radius:14px;padding:16px;margin:14px 0}
+.muted{color:#555}
+code,pre{background:#f6f6f6;border-radius:8px}
+pre{padding:12px;overflow:auto}
+.k{font-weight:700}
+</style></head>
+<body>
+<h1>M⁸stro: Module 1 → Module 2 (single coherent handoff)</h1>
+<p class="muted">For baby Claude. Verified against uploaded Module 1 code + your lattice/math expansion.</p>
+
+<div class="card">
+<h2>Module 1 (what it actually is)</h2>
+<p><span class="k">Visualization + interaction layer.</span> No synthesis/export yet.</p>
+<ul>
+<li><span class="k">SpectrumAnalyzer</span>: per-layer FFT curves + low/mid/high summaries.</li>
+<li><span class="k">SubstrateFlowViz</span>: animated coupling/energy flows + metrics overlay (spectral overlap currently stubbed).</li>
+<li><span class="k">StereoFieldViz</span>: drag layers to set <code>pan</code> and <code>depth</code>.</li>
+<li><span class="k">VisualizationViewModel</span>: ~30fps loop pulling <code>EngineState</code>, updating spectrum, emitting FPS/update time.</li>
+</ul>
+<p><span class="k">Load-bearing decision:</span> freeze <code>EngineState</code>/<code>LayerState</code> schema now.</p>
+</div>
+
+<div class="card">
+<h2>New context before Module 2</h2>
+<ul>
+<li><span class="k">Inputs (x3)</span>: hands/fingers, biometric beat, optional webcam (mic later).</li>
+<li><span class="k">Temperaments</span> become UI gradients that bias macros (never override safety bounds).</li>
+<li><span class="k">9 lattice roles</span> become “instrument macros” you can invite (FP/MA/TC/WG/LJ/AS/SI/KK/AR).</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>Module 2 (expectations)</h2>
+<ul>
+<li>Channel strips per layer (fader, mute/solo, pan/depth, sends)</li>
+<li>3-band EQ per layer + FX rack (filter, delay, reverb)</li>
+<li>Master bus: limiter + global EQ + output meters</li>
+<li>Lens bar: temperament blend + role macro selector</li>
+<li>Safety panel: E_total vs E_max, governor, coherence, coupling</li>
+</ul>
+<h3>Acceptance tests (minimum)</h3>
+<ul>
+<li>EQ changes spectrum within 1s</li>
+<li>Stereo drag updates pan/depth instantly</li>
+<li>FX send changes spectrum + increases flow intensity</li>
+<li>Limiter prevents clipping under overload</li>
+<li>Governor preserves low-band structure first</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>Math update</h2>
+<pre>a'' + 2ζω a' + ω²a = Σⱼ γᵢⱼ aⱼ + Fᵢ(t)</pre>
+<pre>E_total = Σ E_mode ≤ E_max</pre>
+<p><span class="k">Governor order:</span> compress high → mid → low.</p>
+<p><span class="k">Polyrhythmic agreement:</span> coordination without collapse into unison.</p>
+</div>
+
+<p class="muted">Download JSON: <b>m8stro_module1_module2_full_handoff.json</b></p>
+</body></html>

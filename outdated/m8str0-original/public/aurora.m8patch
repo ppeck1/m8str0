@@ -1,0 +1,211 @@
+{
+  "version": "1.0",
+  "id": "00000000-0000-4000-a000-aurora0000001",
+  "name": "Aurora",
+  "createdAt": "2025-01-01T00:00:00.000Z",
+  "modifiedAt": "2025-01-01T00:00:00.000Z",
+  "transport": {
+    "bpm": 72,
+    "loopBeats": 16,
+    "maxBeats": 960,
+    "timeSignature": [4, 4],
+    "segments": [],
+    "quantize": "1/4"
+  },
+  "nodes": {
+    "seq-main": {
+      "id": "seq-main",
+      "type": "Sequencer",
+      "label": "Pentatonic",
+      "params": {
+        "steps": 16,
+        "length": 16,
+        "rate": 1,
+        "mode": "forward",
+        "step_0":  196.00,
+        "step_1":  261.63,
+        "step_2":  329.63,
+        "step_3":  392.00,
+        "step_4":  440.00,
+        "step_5":  392.00,
+        "step_6":  329.63,
+        "step_7":  261.63,
+        "step_8":  293.66,
+        "step_9":  329.63,
+        "step_10": 392.00,
+        "step_11": 440.00,
+        "step_12": 523.25,
+        "step_13": 440.00,
+        "step_14": 392.00,
+        "step_15": 329.63
+      },
+      "ui": { "x": 60, "y": 60, "collapsed": false }
+    },
+    "lfo-slow": {
+      "id": "lfo-slow",
+      "type": "LFO",
+      "label": "Aurora Drift",
+      "params": { "frequency": 0.06, "shape": "sine", "amplitude": 1, "offset": 0.5, "phase": 0 },
+      "ui": { "x": 60, "y": 340, "collapsed": false }
+    },
+    "lfo-shimmer": {
+      "id": "lfo-shimmer",
+      "type": "LFO",
+      "label": "Shimmer",
+      "params": { "frequency": 0.27, "shape": "triangle", "amplitude": 1, "offset": 0.5, "phase": 0.25 },
+      "ui": { "x": 60, "y": 530, "collapsed": false }
+    },
+    "osc-main": {
+      "id": "osc-main",
+      "type": "Oscillator",
+      "label": "Lead",
+      "params": { "frequency": 0.001, "shape": "triangle", "detune": 0 },
+      "ui": { "x": 320, "y": 60, "collapsed": false }
+    },
+    "osc-pad": {
+      "id": "osc-pad",
+      "type": "Oscillator",
+      "label": "Pad",
+      "params": { "frequency": 0.001, "shape": "sine", "detune": 7 },
+      "ui": { "x": 320, "y": 240, "collapsed": false }
+    },
+    "filter-main": {
+      "id": "filter-main",
+      "type": "Filter",
+      "label": "Shimmer Filter",
+      "params": { "filterType": "lowpass", "frequency": 2200, "Q": 1.2 },
+      "ui": { "x": 520, "y": 60, "collapsed": false }
+    },
+    "reverb-main": {
+      "id": "reverb-main",
+      "type": "Reverb",
+      "label": "Aurora Hall",
+      "params": { "roomSize": 0.95, "decay": 4.5, "mix": 0.6, "preDelay": 25 },
+      "ui": { "x": 700, "y": 60, "collapsed": false }
+    },
+    "gain-out": {
+      "id": "gain-out",
+      "type": "Gain",
+      "label": "Volume",
+      "params": { "gain": 0.32 },
+      "ui": { "x": 880, "y": 60, "collapsed": false }
+    },
+    "wave-out": {
+      "id": "wave-out",
+      "type": "WaveformOut",
+      "label": "Waveform",
+      "params": { "lineWidth": 2, "gain": 1, "fftSize": "2048", "smoothing": 0.88 },
+      "ui": { "x": 1080, "y": 60, "collapsed": false }
+    },
+    "expr-out": {
+      "id": "expr-out",
+      "type": "ExpressionOut",
+      "label": "Expression",
+      "params": { "resolution": "medium", "speed": 0.25, "complexity": 0.45, "decay": 0.99 },
+      "ui": { "x": 1080, "y": 270, "collapsed": false }
+    },
+    "kaleido-out": {
+      "id": "kaleido-out",
+      "type": "KaleidoscopeOut",
+      "label": "Kaleidoscope",
+      "params": { "slices": 6, "rotation": 0, "zoom": 1.1 },
+      "ui": { "x": 1080, "y": 480, "collapsed": false }
+    },
+    "comp-out": {
+      "id": "comp-out",
+      "type": "CompositeOut",
+      "label": "Composite",
+      "params": { "blend": 0.4, "blendMode": "screen" },
+      "ui": { "x": 1080, "y": 680, "collapsed": false }
+    }
+  },
+  "edges": [
+    {
+      "id": "e-seq-osc",
+      "from": { "nodeId": "seq-main", "portId": "out_value" },
+      "to":   { "nodeId": "osc-main", "portId": "in_freq"   },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "e-seq-osc2",
+      "from": { "nodeId": "seq-main", "portId": "out_value" },
+      "to":   { "nodeId": "osc-pad",  "portId": "in_freq"   },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "e-osc-filter",
+      "from": { "nodeId": "osc-main",    "portId": "out_signal" },
+      "to":   { "nodeId": "filter-main", "portId": "in_signal"  },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "e-pad-filter",
+      "from": { "nodeId": "osc-pad",    "portId": "out_signal" },
+      "to":   { "nodeId": "filter-main","portId": "in_signal"  },
+      "enabled": true, "gain": 0.5, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "e-filter-reverb",
+      "from": { "nodeId": "filter-main", "portId": "out_signal" },
+      "to":   { "nodeId": "reverb-main", "portId": "in_signal"  },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "e-reverb-gain",
+      "from": { "nodeId": "reverb-main", "portId": "out_signal" },
+      "to":   { "nodeId": "gain-out",    "portId": "in_signal"  },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "e-gain-wave",
+      "from": { "nodeId": "gain-out", "portId": "out_signal" },
+      "to":   { "nodeId": "wave-out", "portId": "in_signal"  },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "e-shimmer-cutoff",
+      "from": { "nodeId": "lfo-shimmer", "portId": "out_value" },
+      "to":   { "nodeId": "filter-main", "portId": "in_cutoff" },
+      "enabled": true, "gain": 800, "polarity": 1, "slewMs": 60, "tags": []
+    },
+    {
+      "id": "e-slow-color",
+      "from": { "nodeId": "lfo-slow", "portId": "out_value" },
+      "to":   { "nodeId": "expr-out", "portId": "in_color"  },
+      "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "e-shimmer-energy",
+      "from": { "nodeId": "lfo-shimmer", "portId": "out_value" },
+      "to":   { "nodeId": "expr-out",    "portId": "in_energy" },
+      "enabled": true, "gain": 0.6, "polarity": 1, "slewMs": 0, "tags": []
+    },
+    {
+      "id": "e-slow-rotation",
+      "from": { "nodeId": "lfo-slow",   "portId": "out_value"   },
+      "to":   { "nodeId": "kaleido-out","portId": "in_rotation" },
+      "enabled": true, "gain": 0.5, "polarity": 1, "slewMs": 0, "tags": []
+    }
+  ],
+  "dock": { "panels": [] },
+  "theme": {
+    "--bg":           "#030d0a",
+    "--surface":      "#081510",
+    "--surface-2":    "#0f2018",
+    "--accent-1":     "#2da87a",
+    "--accent-2":     "#5de8b0",
+    "--node-audio":   "#3dc8a0",
+    "--node-control": "#4a9eff",
+    "--node-visual":  "#80f0c0",
+    "--node-input":   "#a0ffd8",
+    "--text":         "#c8f0e0",
+    "--text-dim":     "#507868",
+    "--border":       "#0f2820",
+    "--warn":         "#ffa500",
+    "--critical":     "#ff4444"
+  },
+  "palettes": {
+    "waveform":   { "mode": "single",   "colorA": "#5de8b0" },
+    "expression": { "mode": "gradient", "colorA": "#083828", "colorB": "#5de8b0" }
+  }
+}

@@ -1,0 +1,340 @@
+<!doctype html><html><head><meta charset='utf-8'/><meta name='viewport' content='width=device-width,initial-scale=1'/><title>M8stro_Module2_Update_-1_to_Now — 2026-01-12.v2</title><style>
+:root{--bg:#0b0c10;--card:#12141a;--text:#e9e9ee;--muted:#a8acb8;--line:#222637;--accent:#d8d8ff;}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:0}
+a{color:var(--accent)}
+.wrap{max-width:980px;margin:0 auto;padding:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+.small{color:var(--muted);font-size:0.95rem}
+.k{font-weight:700}
+code,pre{background:#0f1117;border:1px solid var(--line);border-radius:12px}
+code{padding:2px 6px}
+pre{padding:12px;overflow:auto}
+.nav{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 18px}
+.nav a{padding:8px 10px;border:1px solid var(--line);border-radius:999px;text-decoration:none}
+</style></head><body><div class='wrap'>
+<h1>M8stro_Module2_Update_-1_to_Now — 2026-01-12.v2</h1>
+<p class="small">No drift: governance + grace preserve coherence while enabling expressive freedom. EQ/Inverse-Maestro is stabilization, not authorship.</p>
+<p class="small">Implement Module 2 (Mixing + Shaping + Filters + EQ mode + Inverse Maestro Visual Layer) and prepare hooks for Module 3 (synthesis + offline render + MP3 export).</p>
+<div class='nav'><a href='#context'>Context (-1)</a><a href='#state'>State now</a><a href='#m2'>Module 2 update</a><a href='#interfaces'>Interfaces to freeze</a><a href='#tests'>Acceptance tests</a><a href='#math'>Math update</a><a href='#mapping'>Mapping update</a></div>
+<div class='card' id='context'><h2>Context (-1)</h2><p><span class='k'>What this is:</span> A constraint-governed synesthetic instrument: hands/biometrics/webcam steer coupled oscillatory operators under governance (bounds) and grace (adaptive steering). Output is audio + visuals; primary object is a loop/vessel (bounded phase manifold) that can be extended in time without coherence collapse.</p><p><span class='k'>North star:</span> Allow intentional energy shaping without breaking coherence.</p><h3>Non-goals</h3><ul><li>Not a DAW timeline editor</li><li>Not &#x27;AI composes music for you&#x27; by default</li><li>Not psychological truth claims about named figure presets</li></ul><h3>Core invariants</h3><ul><li>Energy constraint: E_total ≤ E_max</li><li>Governor compression order: High → Mid → Low</li><li>Differentiation preserved: coordination without collapse into unison</li><li>User sovereignty: AI never takes hidden actions; any pilot actions must be opt-in and logged</li><li>Presence/Absence is bidirectional expression: intentional stillness ≠ collapse</li></ul></div>
+<div class='card' id='state'><h2>State of project now</h2><h3>What we hold</h3><ul><li>Module 1 visualization panel exists and is testable (spectrum/flow/stereo + ViewModel loop).</li><li>Governance model exists in spec (energy bound + governor + slew/hysteresis to add).</li><li>Mapping exists from cavity modes (CONTAIN/ROUTE/RESOLVE) to lattice planes + roles (9).</li><li>Module 2 is the next build: mixing/shaping + filters + EQ (inverse maestro) + visual inverse layer.</li></ul><h3>Module 1 known debts</h3><ul><li>Naive FFT (O(N^2)) — MVP okay, scale later with real FFT.</li><li>Flow coupling uses heuristics; spectral overlap is stubbed.</li><li>ViewModel assumes layer audioBuffer is available.</li></ul><h3>Module 1 (verified summary)</h3><pre>{
+  &quot;scope&quot;: &quot;Visualization + interaction layer (no synthesis/export yet).&quot;,
+  &quot;files_and_roles&quot;: [
+    {
+      &quot;SpectrumAnalyzer.kt&quot;: &quot;FFT spectrum per layer + band summaries&quot;
+    },
+    {
+      &quot;SubstrateFlowViz.kt&quot;: &quot;Animated coupling/energy flows + metrics overlay&quot;
+    },
+    {
+      &quot;StereoFieldViz.kt&quot;: &quot;Interactive pan/depth field with drag gestures&quot;
+    },
+    {
+      &quot;VisualizationViewModel.kt&quot;: &quot;30fps loop; pulls EngineState; computes spectrum; exposes UI state&quot;
+    }
+  ],
+  &quot;what_it_enables&quot;: [
+    &quot;Makes system state legible (frequency, coupling, space).&quot;,
+    &quot;Provides interaction primitives (layer selection + spatial placement).&quot;,
+    &quot;Defines the load-bearing EngineState/LayerState contracts.&quot;
+  ],
+  &quot;debts&quot;: [
+    &quot;Naive FFT (O(N^2)) \u2014 MVP okay, scale later with real FFT.&quot;,
+    &quot;Flow coupling uses heuristics; spectral overlap is stubbed.&quot;,
+    &quot;ViewModel assumes layer audioBuffer is available.&quot;
+  ],
+  &quot;required_contracts&quot;: {
+    &quot;AudioEngine&quot;: [
+      &quot;getCurrentState(): EngineState&quot;,
+      &quot;updateLayerParameter(layerName: String, parameter: String, value: Float)&quot;
+    ],
+    &quot;EngineState_minimum&quot;: {
+      &quot;layers&quot;: &quot;List&lt;LayerState&gt;&quot;,
+      &quot;totalEnergy&quot;: &quot;Float (normalized OR scaled; must be consistent)&quot;,
+      &quot;coherence&quot;: &quot;Float 0..1 proxy&quot;,
+      &quot;coupling&quot;: &quot;Float 0..1 proxy OR matrix summary&quot;,
+      &quot;governorActive&quot;: &quot;Boolean OR governor state object&quot;
+    },
+    &quot;LayerState_minimum&quot;: {
+      &quot;name&quot;: &quot;String&quot;,
+      &quot;active&quot;: &quot;Boolean&quot;,
+      &quot;energy&quot;: &quot;Float&quot;,
+      &quot;pan&quot;: &quot;Float (-1..+1)&quot;,
+      &quot;depth&quot;: &quot;Float (0..1)&quot;,
+      &quot;audioBuffer&quot;: &quot;FloatArray&quot;
+    }
+  }
+}</pre></div>
+<div class='card' id='m2'><h2>Module 2 — Mixing, Shaping, Filters, EQ Mode, Inverse Maestro Visual Layer</h2><p>Deliberate control surfaces (mixing desk + filters) that shape the vessel/loop while governance prevents coherence collapse. Add EQ (inverse maestro) stabilization and a visual &#x27;glaedescope/roots&#x27; layer for negative-space context.</p><h3>Submodules</h3><div class='card'><h3>M2A_Mixer</h3><p><span class='k'>ui:</span></p><ul><li>Per-layer channel strip: fader, mute, solo, pan, depth</li><li>Per-layer sends: SendA (Delay), SendB (Reverb) (names configurable)</li><li>Master strip: output meter, limiter threshold, master gain</li></ul><p><span class='k'>engine_contract:</span></p><pre>{
+  &quot;updateLayerParameter&quot;: [
+    &quot;gain&quot;,
+    &quot;mute&quot;,
+    &quot;solo&quot;,
+    &quot;pan&quot;,
+    &quot;depth&quot;,
+    &quot;sendA&quot;,
+    &quot;sendB&quot;
+  ],
+  &quot;state_reflection&quot;: &quot;All parameters must round-trip into EngineState for Module 1 visuals.&quot;
+}</pre></div><div class='card'><h3>M2B_Shaping</h3><p><span class='k'>per_layer:</span></p><ul><li>3-band EQ: lowShelfGain, midGain, midFreq, midQ, highShelfGain</li><li>Transient shaping (optional v0.2): attack, sustain</li></ul><p><span class='k'>master_bus:</span></p><ul><li>Limiter/soft-clip to prevent overload</li><li>Optional master EQ</li></ul><p><span class='k'>acceptance_tests:</span></p><ul><li>EQ changes visible in SpectrumAnalyzer within 1s</li><li>Limiter prevents clipping during overload test</li></ul></div><div class='card'><h3>M2F_Filters</h3><p><span class='k'>why:</span> Filters are coherence tools. They operate in audio space AND time space (smoothing/hysteresis) to prevent twitch + punitive governor behavior.</p><p><span class='k'>DSP_filters:</span></p><ul><li>Biquad filters for EQ (or simple IIR placeholders for v0.2)</li><li>Simple reverb/delay placeholders acceptable</li></ul><p><span class='k'>temporal_filters:</span></p><pre>{
+  &quot;control_rate_smoothing&quot;: [
+    &quot;EMA smoothing per parameter&quot;,
+    &quot;slew rate limits per parameter class (energy/coupling/aperture/space)&quot;
+  ],
+  &quot;governor_hysteresis&quot;: [
+    &quot;avoid governor flapping; activate at E_on, release at E_off where E_off &lt; E_on&quot;
+  ],
+  &quot;phrase_envelopes&quot;: [
+    &quot;tension ramps and releases as parameter trajectories over seconds/minutes&quot;,
+    &quot;CONTAIN/ROUTE/RESOLVE state machine drives envelope selection&quot;
+  ]
+}</pre></div><div class='card'><h3>M2E_EQ_InverseMaestro</h3><p><span class='k'>definition:</span> Closed-loop stabilizer that holds coherence within a goal by applying minimal corrective deltas. Not authorship.</p><p><span class='k'>symbols:</span></p><pre>{
+  &quot;d&quot;: &quot;goal divergence (weighted error norm)&quot;,
+  &quot;d1&quot;: &quot;divergence drift rate (\u0394d/\u0394t)&quot;
+}</pre><p><span class='k'>inputs_read:</span></p><ul><li>GoalSpec (targets + tolerances)</li><li>StateVector (energy, band ratios, coupling, coherence, governor status, spectral centroid)</li><li>Presence/Absence lens (intentional holding vs collapse)</li><li>User bounds and intervention budget</li></ul><p><span class='k'>outputs_allowed:</span></p><pre>{
+  &quot;tier1_always&quot;: [
+    &quot;slew limits tightening/loosening&quot;,
+    &quot;micro-EQ adjustments (harshness/mud control)&quot;,
+    &quot;small coupling trim&quot;,
+    &quot;small aperture trim&quot;,
+    &quot;limiter threshold tweaks&quot;,
+    &quot;high-band softening when governor threatens&quot;
+  ],
+  &quot;tier2_user_granted&quot;: [
+    &quot;density adjustment&quot;,
+    &quot;routing changes&quot;,
+    &quot;add/remove events&quot;
+  ],
+  &quot;tier3_not_eq_mode&quot;: [
+    &quot;invent themes/motifs&quot;,
+    &quot;change identity/style without user request&quot;,
+    &quot;override phrasing arc&quot;
+  ]
+}</pre><p><span class='k'>control_logic:</span></p><pre>{
+  &quot;if_d1_high&quot;: &quot;apply fast stabilizers (reduce slew, shave highs, trim coupling spikes, narrow aperture slightly)&quot;,
+  &quot;if_d_high_d1_low&quot;: &quot;apply slow corrections (micro-EQ, rebalance ratios gently)&quot;,
+  &quot;if_governor_active&quot;: &quot;reduce load; preserve low-band; compress high\u2192mid\u2192low; do not add novelty&quot;
+}</pre><p><span class='k'>ui:</span></p><ul><li>EQ Mode toggle: Hold Coherence</li><li>Strictness: loose/medium/tight</li><li>Intervention budget: minimal/balanced/assertive (default minimal)</li><li>Explain: off/brief/full</li><li>Meters: d and d1 + change log (last 3 actions)</li></ul></div><div class='card'><h3>M2V_InverseMaestroVisualLayer_IMVL</h3><p><span class='k'>definition:</span> Visual negative-space generator that adds context without asserting narrative; a visual equalizer for meaning. &#x27;Glaedescope + roots&#x27; aesthetic.</p><p><span class='k'>purpose:</span></p><ul><li>Make restraint (absence) legible</li><li>Provide loop-safe visual holding during long-form coherence</li><li>Project the same loop state (phase/energy/coupling) into visuals to prevent audio/visual divergence</li></ul><p><span class='k'>inputs:</span></p><ul><li>phase accumulator (shared with audio loop)</li><li>energy, coupling, coherence, governor status</li><li>presence/absence measures</li><li>optional seed source: library | spectrum slice | hand silhouette | camera luminance map</li></ul><p><span class='k'>operators_visual:</span></p><ul><li>symmetry_order (organic↔crystalline)</li><li>radial_vs_axial_bias (containment↔direction)</li><li>inversion_depth (ground-forward emphasis)</li><li>recursion_depth (echo count)</li><li>fill_ratio (presence/absence)</li><li>temporal_phase_lock (tight↔slow drift)</li></ul><p><span class='k'>modes:</span></p><pre>{
+  &quot;library&quot;: &quot;curated stable seeds (roots, knots, lattices, interference fields). governance-forward.&quot;,
+  &quot;live&quot;: &quot;seed from live inputs (hand/spectrum/camera). grace-forward. opt-in.&quot;
+}</pre><p><span class='k'>acceptance_tests:</span></p><ul><li>Visual phase remains continuous across audio loop repeat</li><li>Fill ratio responds to presence/absence and does not spike novelty</li><li>Visual brightness/density correlates with spectral centroid/energy within tolerance</li></ul></div></div>
+<div class='card' id='interfaces'><h2>Interfaces to freeze now</h2><pre>{
+  &quot;GoalSpec&quot;: {
+    &quot;fields&quot;: {
+      &quot;goal_type&quot;: &quot;enum (calm,tension,arc,custom)&quot;,
+      &quot;targets&quot;: &quot;StateVectorTargets&quot;,
+      &quot;tolerances&quot;: &quot;StateVectorTolerances&quot;,
+      &quot;duration_ms&quot;: &quot;optional&quot;,
+      &quot;arc&quot;: &quot;optional list of (t_ms, targets) points&quot;,
+      &quot;notes&quot;: &quot;string&quot;
+    }
+  },
+  &quot;StateVector&quot;: {
+    &quot;fields&quot;: {
+      &quot;E_total&quot;: &quot;float&quot;,
+      &quot;E_max&quot;: &quot;float&quot;,
+      &quot;band_ratio_low_mid_high&quot;: &quot;float[3]&quot;,
+      &quot;coupling_scalar&quot;: &quot;float&quot;,
+      &quot;coherence&quot;: &quot;float&quot;,
+      &quot;governor_active&quot;: &quot;bool&quot;,
+      &quot;spectral_centroid&quot;: &quot;float&quot;,
+      &quot;presence&quot;: &quot;float&quot;,
+      &quot;absence&quot;: &quot;float&quot;,
+      &quot;phase&quot;: &quot;float&quot;
+    }
+  },
+  &quot;ParameterBus&quot;: {
+    &quot;purpose&quot;: &quot;Single source of truth merging UI params + gesture params + EQ stabilizer params with priorities and slew limits.&quot;,
+    &quot;priority_order_default&quot;: [
+      &quot;hard safety (governor/limiter)&quot;,
+      &quot;user direct controls&quot;,
+      &quot;EQ stabilizer tier1&quot;,
+      &quot;gesture mapping&quot;,
+      &quot;advisor suggestions (non-binding)&quot;
+    ],
+    &quot;required&quot;: [
+      &quot;supports per-parameter slew limits&quot;,
+      &quot;supports clamp ranges per parameter&quot;,
+      &quot;logs any EQ-mode actions in a change log&quot;
+    ]
+  }
+}</pre></div>
+<div class='card' id='tests'><h2>Module 2 acceptance tests (full)</h2><ul><li>Move EQ → spectrum changes within 1s</li><li>Stereo drag → pan/depth updates instantly + reflected in EngineState</li><li>Overload by raising fader → governor clamps high→mid→low; limiter prevents clip</li><li>Enable EQ Mode (minimal) → d and d1 decrease without adding new content</li><li>IMVL library seed loops smoothly for 2 minutes without novelty spikes</li></ul></div>
+<div class='card' id='math'><h2>Math update</h2><h3>Core equations</h3><pre>oscillator: a&#x27;&#x27; + 2ζω a&#x27; + ω²a = Σⱼ γᵢⱼ aⱼ + Fᵢ(t)
+energy_bound: E_total = Σ E_mode ≤ E_max
+coherence_decay_refresh: C(t) = C0·e^(−k·τ) + R(t)</pre><h3>Polyrhythmic agreement</h3><pre>{
+  &quot;definition&quot;: &quot;Coordination without collapse: stable phase relations across bands while differentiation is preserved.&quot;,
+  &quot;metrics_candidates&quot;: {
+    &quot;PLI&quot;: &quot;mean |&lt;e^{i\u0394\u03c6(t)}&gt;_t| across selected mode pairs&quot;,
+    &quot;collapse_penalty&quot;: &quot;penalize overly-high PLI across all pairs&quot;,
+    &quot;band_balance&quot;: &quot;keep energy ratios in goal ranges&quot;
+  }
+}</pre><h3>Presence / Absence</h3><pre>{
+  &quot;presence&quot;: &quot;P(t) derived from energy + event density + gesture activity&quot;,
+  &quot;absence&quot;: &quot;A(t) derived from intentional stillness + held structure + low drift&quot;,
+  &quot;note&quot;: &quot;Intentional absence (contain) is not failure; collapse is absence with rising drift/decay.&quot;
+}</pre><h3>Governance / Grace meta-operators</h3><pre>{
+  &quot;governance_controls&quot;: [
+    &quot;E_max&quot;,
+    &quot;compression_weights&quot;,
+    &quot;slew_limits&quot;,
+    &quot;coupling_bounds&quot;,
+    &quot;hysteresis&quot;
+  ],
+  &quot;grace_controls&quot;: [
+    &quot;correction_strategy&quot;,
+    &quot;refresh_strategy R(t)&quot;,
+    &quot;return_bias&quot;,
+    &quot;intervention_budget&quot;
+  ]
+}</pre></div>
+<div class='card' id='mapping'><h2>Mapping update</h2><pre>{
+  &quot;cavity_modes&quot;: [
+    &quot;CONTAIN&quot;,
+    &quot;ROUTE&quot;,
+    &quot;RESOLVE&quot;
+  ],
+  &quot;modes_to_planes&quot;: {
+    &quot;description&quot;: &quot;each role-plane combination is a resonant mode&quot;,
+    &quot;total_modes&quot;: 54,
+    &quot;active_subset&quot;: &quot;varies by organizational state&quot;
+  },
+  &quot;roles_as_instruments&quot;: {
+    &quot;FP&quot;: {
+      &quot;name&quot;: &quot;Food Producers&quot;,
+      &quot;function&quot;: &quot;get calories/raw biological input safely&quot;,
+      &quot;dominant_planes&quot;: [
+        &quot;sensing&quot;,
+        &quot;execution&quot;
+      ],
+      &quot;examples&quot;: [
+        &quot;farmer&quot;,
+        &quot;fisher&quot;,
+        &quot;forager&quot;,
+        &quot;herder&quot;
+      ],
+      &quot;failure_signature&quot;: &quot;sensing uncertain (d=0) but execution forced \u2192 collapse&quot;
+    },
+    &quot;MA&quot;: {
+      &quot;name&quot;: &quot;Makers / Artisans&quot;,
+      &quot;function&quot;: &quot;turn materials into working tools, shelter, clothes&quot;,
+      &quot;dominant_planes&quot;: [
+        &quot;verification&quot;,
+        &quot;execution&quot;
+      ],
+      &quot;examples&quot;: [
+        &quot;carpenter&quot;,
+        &quot;weaver&quot;,
+        &quot;blacksmith&quot;,
+        &quot;potter&quot;
+      ],
+      &quot;failure_signature&quot;: &quot;verification missing but resolve forced \u2192 brittle errors, rework&quot;
+    },
+    &quot;TC&quot;: {
+      &quot;name&quot;: &quot;Traders / Carriers&quot;,
+      &quot;function&quot;: &quot;move goods/value across space without breaking trust&quot;,
+      &quot;dominant_planes&quot;: [
+        &quot;governance&quot;,
+        &quot;execution&quot;,
+        &quot;narrative&quot;
+      ],
+      &quot;examples&quot;: [
+        &quot;merchant&quot;,
+        &quot;sailor&quot;,
+        &quot;caravan leader&quot;
+      ],
+      &quot;failure_signature&quot;: &quot;hidden latency + tight coupling \u2192 WIP pileup, shortages elsewhere&quot;
+    },
+    &quot;WG&quot;: {
+      &quot;name&quot;: &quot;Warriors / Guards&quot;,
+      &quot;function&quot;: &quot;apply force only inside boundaries, protect from harm&quot;,
+      &quot;dominant_planes&quot;: [
+        &quot;governance&quot;,
+        &quot;execution&quot;
+      ],
+      &quot;examples&quot;: [
+        &quot;guard&quot;,
+        &quot;soldier&quot;,
+        &quot;watch&quot;
+      ],
+      &quot;failure_signature&quot;: &quot;governance without grace \u2192 punitive brittleness&quot;
+    },
+    &quot;LJ&quot;: {
+      &quot;name&quot;: &quot;Law-Keepers / Judges&quot;,
+      &quot;function&quot;: &quot;settle disputes with legitimate authority and evidence&quot;,
+      &quot;dominant_planes&quot;: [
+        &quot;verification&quot;,
+        &quot;governance&quot;
+      ],
+      &quot;examples&quot;: [
+        &quot;judge&quot;,
+        &quot;elder&quot;,
+        &quot;magistrate&quot;
+      ],
+      &quot;failure_signature&quot;: &quot;forced resolve without authority/evidence \u2192 illegitimate collapse&quot;
+    },
+    &quot;AS&quot;: {
+      &quot;name&quot;: &quot;Administrators / Stewards&quot;,
+      &quot;function&quot;: &quot;coordinate resources, obligations, schedules, surplus&quot;,
+      &quot;dominant_planes&quot;: [
+        &quot;governance&quot;,
+        &quot;execution&quot;
+      ],
+      &quot;examples&quot;: [
+        &quot;scribe&quot;,
+        &quot;steward&quot;,
+        &quot;tax coordinator&quot;
+      ],
+      &quot;failure_signature&quot;: &quot;asked to resolve what should be contained \u2192 load accumulates, burnout&quot;
+    },
+    &quot;SI&quot;: {
+      &quot;name&quot;: &quot;Spiritual Interpreters&quot;,
+      &quot;function&quot;: &quot;contain fear/death/unknown without tearing group apart&quot;,
+      &quot;dominant_planes&quot;: [
+        &quot;narrative&quot;,
+        &quot;interpretation&quot;
+      ],
+      &quot;examples&quot;: [
+        &quot;priest&quot;,
+        &quot;shaman&quot;,
+        &quot;monk&quot;
+      ],
+      &quot;failure_signature&quot;: &quot;grace without governance \u2192 drift; governance without grace \u2192 cruelty&quot;
+    },
+    &quot;KK&quot;: {
+      &quot;name&quot;: &quot;Knowledge Keepers&quot;,
+      &quot;function&quot;: &quot;preserve truth/technique across time, fight decay&quot;,
+      &quot;dominant_planes&quot;: [
+        &quot;verification&quot;,
+        &quot;interpretation&quot;
+      ],
+      &quot;examples&quot;: [
+        &quot;scribe&quot;,
+        &quot;scholar&quot;,
+        &quot;healer&quot;
+      ],
+      &quot;failure_signature&quot;: &quot;coherence decays without refresh \u2192 &#x27;we already decided&#x27; illusion&quot;
+    },
+    &quot;AR&quot;: {
+      &quot;name&quot;: &quot;Artists / Storytellers&quot;,
+      &quot;function&quot;: &quot;compress meaning so it can be felt, shared, remembered&quot;,
+      &quot;dominant_planes&quot;: [
+        &quot;narrative&quot;,
+        &quot;execution&quot;
+      ],
+      &quot;examples&quot;: [
+        &quot;bard&quot;,
+        &quot;painter&quot;,
+        &quot;musician&quot;
+      ],
+      &quot;failure_signature&quot;: &quot;narrative decoupled from reality \u2192 propaganda, incoherent ritual&quot;
+    }
+  },
+  &quot;temperament_gradients&quot;: [
+    &quot;sanguine&quot;,
+    &quot;melancholy&quot;,
+    &quot;choleric&quot;,
+    &quot;pragmatic&quot;
+  ]
+}</pre></div>
+</div></body></html>

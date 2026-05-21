@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Cavity Instrument - Ouroboros C</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0a0a0a;
+            color: #e0e0e0;
+            overflow: hidden;
+            touch-action: none;
+        }
+        
+        #container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100vw;
+        }
+        
+        #visualization {
+            flex: 1;
+            background: #000;
+            position: relative;
+        }
+        
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        
+        #touchPad {
+            height: 40vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #0a0a0a 100%);
+            border-top: 2px solid #2a2a4a;
+            position: relative;
+            cursor: crosshair;
+            touch-action: none;
+        }
+        
+        #touchIndicator {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border: 3px solid #4a9eff;
+            border-radius: 50%;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            opacity: 0;
+            transition: opacity 0.1s;
+            box-shadow: 0 0 20px rgba(74, 158, 255, 0.6);
+        }
+        
+        #touchIndicator.active {
+            opacity: 1;
+        }
+        
+        #controls {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            background: rgba(26, 26, 46, 0.9);
+            border: 1px solid #2a2a4a;
+            border-radius: 12px;
+            padding: 15px;
+            backdrop-filter: blur(10px);
+            z-index: 100;
+        }
+        
+        .control-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .control-group {
+            flex: 1;
+            min-width: 140px;
+        }
+        
+        label {
+            display: block;
+            font-size: 11px;
+            color: #a0a0a0;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        select, button {
+            width: 100%;
+            padding: 8px;
+            background: #1a1a1a;
+            border: 1px solid #3a3a4a;
+            border-radius: 6px;
+            color: #e0e0e0;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        
+        input[type="file"] {
+            width: 100%;
+            padding: 6px;
+            background: #1a1a1a;
+            border: 1px solid #3a3a4a;
+            border-radius: 6px;
+            color: #e0e0e0;
+            font-size: 11px;
+            cursor: pointer;
+        }
+        
+        input[type="file"]::file-selector-button {
+            background: #2a3a5a;
+            color: #e0e0e0;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            margin-right: 8px;
+            cursor: pointer;
+        }
+        
+        select:focus, button:focus {
+            outline: none;
+            border-color: #4a9eff;
+        }
+        
+        button {
+            background: #2a3a5a;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        
+        button:active {
+            background: #3a4a6a;
+        }
+        
+        button.active {
+            background: #4a9eff;
+            color: #000;
+        }
+        
+        #energyDisplay {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        
+        .energy-bar {
+            flex: 1;
+            height: 24px;
+            background: #0a0a0a;
+            border: 1px solid #2a2a4a;
+            border-radius: 4px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .energy-fill {
+            height: 100%;
+            transition: width 0.1s ease-out;
+            border-radius: 3px;
+        }
+        
+        .energy-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 10px;
+            font-weight: 600;
+            z-index: 1;
+            text-shadow: 0 0 3px rgba(0,0,0,0.8);
+        }
+        
+        #status {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            text-align: center;
+            font-size: 12px;
+            color: #6a6a8a;
+            pointer-events: none;
+            background: rgba(10, 10, 10, 0.8);
+            padding: 8px;
+            border-radius: 6px;
+        }
+        
+        .mode-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 600;
+            margin-left: 8px;
+            text-transform: uppercase;
+        }
+        
+        .mode-generative {
+            background: #4a9eff;
+            color: #000;
+        }
+        
+        .mode-processing {
+            background: #6bcf7f;
+            color: #000;
+        }
+        
+        @media (max-width: 600px) {
+            #controls {
+                font-size: 11px;
+            }
+            
+            .control-group {
+                min-width: 120px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="visualization">
+            <canvas id="canvas"></canvas>
+            
+            <div id="controls">
+                <div class="control-row">
+                    <div class="control-group">
+                        <label>X-Axis Control</label>
+                        <select id="xAxisParam">
+                            <option value="phaseVelocity">Phase Velocity (Tempo)</option>
+                            <option value="apertureWidth">Aperture Width</option>
+                            <option value="couplingStrength">Coupling Strength</option>
+                            <option value="lowBandAmp">Low Band Amplitude</option>
+                            <option value="midBandAmp">Mid Band Amplitude</option>
+                            <option value="highBandAmp">High Band Amplitude</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Y-Axis Control</label>
+                        <select id="yAxisParam">
+                            <option value="apertureWidth" selected>Aperture Width</option>
+                            <option value="phaseVelocity">Phase Velocity (Tempo)</option>
+                            <option value="couplingStrength">Coupling Strength</option>
+                            <option value="lowBandAmp">Low Band Amplitude</option>
+                            <option value="midBandAmp">Mid Band Amplitude</option>
+                            <option value="highBandAmp">High Band Amplitude</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="control-row">
+                    <button id="startBtn">Start Audio</button>
+                    <button id="micBtn">Microphone Input</button>
+                    <button id="toggleInfo">Info</button>
+                </div>
+                <div class="control-row">
+                    <div class="control-group">
+                        <label>Audio Input Source</label>
+                        <input type="file" id="audioFile" accept="audio/*" style="padding: 6px; font-size: 11px;">
+                    </div>
+                    <button id="generativeBtn" class="active">Pure Generative</button>
+                </div>
+                <div id="energyDisplay">
+                    <div class="energy-bar">
+                        <div class="energy-fill" id="lowEnergy" style="background: #ff6b6b; width: 0%"></div>
+                        <div class="energy-label">LOW</div>
+                    </div>
+                    <div class="energy-bar">
+                        <div class="energy-fill" id="midEnergy" style="background: #ffd93d; width: 0%"></div>
+                        <div class="energy-label">MID</div>
+                    </div>
+                    <div class="energy-bar">
+                        <div class="energy-fill" id="highEnergy" style="background: #6bcf7f; width: 0%"></div>
+                        <div class="energy-label">HIGH</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="touchPad">
+            <div id="touchIndicator"></div>
+            <div id="status">Touch pad ready • Assign X/Y parameters above <span class="mode-badge mode-generative">Generative</span></div>
+        </div>
+    </div>
+
+    <script>
+        // === CAVITY GEOMETRY ENGINE ===
+        class CavityEngine {
+            constructor() {
+                this.R = 1.0;
+                this.alpha = 0.75; // Pointiness
+                this.w0 = 0.22; // Base aperture
+                this.bands = [
+                    { amp: 0.06, freq: 1, phase: 0 },      // Low
+                    { amp: 0.03, freq: 2, phase: 0 },
+                    { amp: 0.02, freq: 3, phase: 0 },      // Mid
+                    { amp: 0.015, freq: 4, phase: 0 },
+                    { amp: 0.01, freq: 5, phase: 0 },
+                    { amp: 0.006, freq: 6, phase: 0 },     // High
+                    { amp: 0.004, freq: 7, phase: 0 },
+                    { amp: 0.003, freq: 8, phase: 0 }
+                ];
+            }
+            
+            // Teardrop spine
+            r(t) {
+                return this.R * (1 - this.alpha * Math.cos(t));
+            }
+            
+            // Spine point
+            spinePoint(t) {
+                const r = this.r(t);
+                return {
+                    x: r * Math.cos(t),
+                    y: -r * Math.sin(t) // Flip for tip-to-bottom
+                };
+            }
+            
+            // Variable aperture width
+            aperture(t, bandAmps) {
+                let w = this.w0;
+                for (let i = 0; i < this.bands.length; i++) {
+                    const band = this.bands[i];
+                    const amp = bandAmps ? bandAmps[i] : band.amp;
+                    w += amp * Math.sin(band.freq * t + band.phase);
+                }
+                return Math.max(w, 0.05); // Prevent collapse
+            }
+            
+            // Tangent and normal
+            getVectors(t, dt = 0.01) {
+                const p1 = this.spinePoint(t - dt);
+                const p2 = this.spinePoint(t + dt);
+                const dx = p2.x - p1.x;
+                const dy = p2.y - p1.y;
+                const len = Math.sqrt(dx * dx + dy * dy);
+                
+                return {
+                    tangent: { x: dx / len, y: dy / len },
+                    normal: { x: -dy / len, y: dx / len }
+                };
+            }
+            
+            // Generate boundary points
+            generateBoundary(samples = 360, bandAmps = null) {
+                const outer = [];
+                const inner = [];
+                
+                for (let i = 0; i < samples; i++) {
+                    const t = (i / samples) * 2 * Math.PI;
+                    const p = this.spinePoint(t);
+                    const w = this.aperture(t, bandAmps);
+                    const { normal } = this.getVectors(t);
+                    
+                    outer.push({
+                        x: p.x + (w / 2) * normal.x,
+                        y: p.y + (w / 2) * normal.y
+                    });
+                    
+                    inner.push({
+                        x: p.x - (w / 2) * normal.x,
+                        y: p.y - (w / 2) * normal.y
+                    });
+                }
+                
+                return { outer, inner };
+            }
+        }
+
+        // === AUDIO ENGINE (COUPLED OSCILLATORS + INPUT PROCESSING) ===
+        class AudioEngine {
+            constructor() {
+                this.audioContext = null;
+                this.masterGain = null;
+                this.isRunning = false;
+                
+                // Mode: 'generative' or 'processing'
+                this.mode = 'generative';
+                
+                // Audio input
+                this.inputSource = null;
+                this.inputGain = null;
+                this.analyser = null;
+                
+                // Oscillator state
+                this.phase = 0;
+                this.phaseVelocity = 1.0; // Base tempo
+                
+                // Three coupled modes (low/mid/high)
+                this.modes = [
+                    { 
+                        name: 'low',
+                        freq: 110,        // Base frequency (Hz)
+                        omega: 1.0,       // Natural frequency (rad/s)
+                        zeta: 0.3,        // Damping
+                        a: 0,             // Amplitude
+                        v: 0,             // Velocity
+                        energy: 0,
+                        osc: null,        // For generative mode
+                        filter: null,     // For processing mode
+                        gain: null
+                    },
+                    { 
+                        name: 'mid',
+                        freq: 220,
+                        omega: 2.0,
+                        zeta: 0.4,
+                        a: 0,
+                        v: 0,
+                        energy: 0,
+                        osc: null,
+                        filter: null,
+                        gain: null
+                    },
+                    { 
+                        name: 'high',
+                        freq: 440,
+                        omega: 4.0,
+                        zeta: 0.5,
+                        a: 0,
+                        v: 0,
+                        energy: 0,
+                        osc: null,
+                        filter: null,
+                        gain: null
+                    }
+                ];
+                
+                // Coupling matrix (asymmetric)
+                this.coupling = [
+                    [0,    0.8,  0.1],  // Low couples strongly to mid
+                    [0.4,  0,    0.4],  // Mid couples moderately both ways
+                    [0.1,  0.3,  0]     // High couples weakly
+                ];
+                
+                // Governor
+                this.maxEnergy = 3.0;
+                this.currentEnergy = 0;
+            }
+            
+            async init() {
+                this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                this.masterGain = this.audioContext.createGain();
+                this.masterGain.gain.value = 0.3;
+                this.masterGain.connect(this.audioContext.destination);
+                
+                // Create analyser for input visualization
+                this.analyser = this.audioContext.createAnalyser();
+                this.analyser.fftSize = 2048;
+                
+                // Create input gain
+                this.inputGain = this.audioContext.createGain();
+                this.inputGain.gain.value = 1.0;
+                
+                // Create generative oscillators
+                for (let mode of this.modes) {
+                    mode.osc = this.audioContext.createOscillator();
+                    mode.osc.type = 'sine';
+                    mode.osc.frequency.value = mode.freq;
+                    
+                    mode.gain = this.audioContext.createGain();
+                    mode.gain.gain.value = 0;
+                    
+                    mode.osc.connect(mode.gain);
+                    mode.gain.connect(this.masterGain);
+                    mode.osc.start();
+                }
+                
+                // Create band-pass filters for processing mode
+                this.modes[0].filter = this.audioContext.createBiquadFilter();
+                this.modes[0].filter.type = 'lowpass';
+                this.modes[0].filter.frequency.value = 250;
+                this.modes[0].filter.Q.value = 1.0;
+                
+                this.modes[1].filter = this.audioContext.createBiquadFilter();
+                this.modes[1].filter.type = 'bandpass';
+                this.modes[1].filter.frequency.value = 1000;
+                this.modes[1].filter.Q.value = 1.0;
+                
+                this.modes[2].filter = this.audioContext.createBiquadFilter();
+                this.modes[2].filter.type = 'highpass';
+                this.modes[2].filter.frequency.value = 3000;
+                this.modes[2].filter.Q.value = 1.0;
+            }
+            
+            async setupMicrophone() {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    this.setInputStream(stream);
+                    return true;
+                } catch (err) {
+                    console.error('Microphone access denied:', err);
+                    return false;
+                }
+            }
+            
+            async loadAudioFile(file) {
+                const arrayBuffer = await file.arrayBuffer();
+                const audioBuffer = await this.audioContext.decodeAudioData(arrayBuffer);
+                
+                // Disconnect old source if exists
+                if (this.inputSource) {
+                    this.inputSource.disconnect();
+                    if (this.inputSource.stop) this.inputSource.stop();
+                }
+                
+                // Create new buffer source
+                this.inputSource = this.audioContext.createBufferSource();
+                this.inputSource.buffer = audioBuffer;
+                this.inputSource.loop = true;
+                
+                this.connectInputSource();
+                this.inputSource.start();
+                
+                this.setMode('processing');
+                return true;
+            }
+            
+            setInputStream(stream) {
+                // Disconnect old source
+                if (this.inputSource) {
+                    this.inputSource.disconnect();
+                }
+                
+                this.inputSource = this.audioContext.createMediaStreamSource(stream);
+                this.connectInputSource();
+                this.setMode('processing');
+            }
+            
+            connectInputSource() {
+                if (!this.inputSource) return;
+                
+                // Connect to analyser
+                this.inputSource.connect(this.analyser);
+                
+                // Connect to input gain
+                this.inputSource.connect(this.inputGain);
+                
+                // Connect to all band filters
+                for (let mode of this.modes) {
+                    this.inputGain.connect(mode.filter);
+                }
+            }
+            
+            setMode(newMode) {
+                this.mode = newMode;
+                
+                if (this.mode === 'generative') {
+                    // Disconnect filters, enable oscillators
+                    for (let mode of this.modes) {
+                        if (mode.filter) {
+                            mode.filter.disconnect();
+                        }
+                        if (!mode.osc) continue;
+                        mode.osc.connect(mode.gain);
+                    }
+                } else {
+                    // Disconnect oscillators, enable filters
+                    for (let mode of this.modes) {
+                        if (mode.osc) {
+                            mode.osc.disconnect();
+                        }
+                        if (mode.filter && mode.gain) {
+                            mode.filter.connect(mode.gain);
+                        }
+                    }
+                }
+            }
+            
+            start() {
+                if (!this.audioContext) return;
+                if (this.audioContext.state === 'suspended') {
+                    this.audioContext.resume();
+                }
+                this.isRunning = true;
+            }
+            
+            stop() {
+                this.isRunning = false;
+            }
+            
+            // Get frequency data from input for processing mode
+            getInputBandEnergies() {
+                if (!this.analyser) return [0, 0, 0];
+                
+                const dataArray = new Uint8Array(this.analyser.frequencyBinCount);
+                this.analyser.getByteFrequencyData(dataArray);
+                
+                // Split into low/mid/high bands
+                const third = Math.floor(dataArray.length / 3);
+                
+                const low = dataArray.slice(0, third).reduce((a, b) => a + b, 0) / third / 255;
+                const mid = dataArray.slice(third, third * 2).reduce((a, b) => a + b, 0) / third / 255;
+                const high = dataArray.slice(third * 2).reduce((a, b) => a + b, 0) / third / 255;
+                
+                return [low, mid, high];
+            }
+            
+            // Update coupled oscillators (called each animation frame)
+            update(dt, touchInput = null) {
+                if (!this.isRunning) return;
+                
+                // Update phase
+                const modulation = touchInput ? touchInput.phaseVelocity : 1.0;
+                this.phase += this.phaseVelocity * modulation * dt * 2;
+                if (this.phase > 2 * Math.PI) this.phase -= 2 * Math.PI;
+                
+                // External forcing
+                let forces = [0, 0, 0];
+                
+                if (this.mode === 'generative') {
+                    // Phase-driven forcing
+                    forces = [
+                        0.5 * Math.sin(this.phase),           // Low driven by phase
+                        0.3 * Math.sin(2 * this.phase),       // Mid at 2x
+                        0.2 * Math.sin(4 * this.phase)        // High at 4x
+                    ];
+                } else {
+                    // Input-driven forcing
+                    const inputEnergies = this.getInputBandEnergies();
+                    forces = inputEnergies.map(e => e * 2.0); // Scale input
+                }
+                
+                // Apply touch modulation to forces
+                if (touchInput) {
+                    forces[0] *= touchInput.lowBandAmp;
+                    forces[1] *= touchInput.midBandAmp;
+                    forces[2] *= touchInput.highBandAmp;
+                }
+                
+                // Coupled oscillator integration
+                const accel = [];
+                for (let i = 0; i < this.modes.length; i++) {
+                    const mode = this.modes[i];
+                    
+                    // Coupling term
+                    let couplingForce = 0;
+                    for (let j = 0; j < this.modes.length; j++) {
+                        if (i !== j) {
+                            const couplingStrength = touchInput ? 
+                                touchInput.couplingStrength * this.coupling[i][j] : 
+                                this.coupling[i][j];
+                            couplingForce += couplingStrength * (this.modes[j].a - mode.a);
+                        }
+                    }
+                    
+                    // d²a/dt² = -2ζω(da/dt) - ω²a + coupling + forcing
+                    const a_ddot = -2 * mode.zeta * mode.omega * mode.v 
+                                   - mode.omega * mode.omega * mode.a
+                                   + couplingForce
+                                   + forces[i];
+                    
+                    accel.push(a_ddot);
+                }
+                
+                // Update velocities and positions
+                for (let i = 0; i < this.modes.length; i++) {
+                    this.modes[i].v += accel[i] * dt;
+                    this.modes[i].a += this.modes[i].v * dt;
+                    
+                    // Calculate energy
+                    this.modes[i].energy = 0.5 * (this.modes[i].v * this.modes[i].v + 
+                                                  this.modes[i].omega * this.modes[i].omega * 
+                                                  this.modes[i].a * this.modes[i].a);
+                }
+                
+                // Governor: compress if total energy exceeds max
+                this.currentEnergy = this.modes.reduce((sum, m) => sum + m.energy, 0);
+                
+                if (this.currentEnergy > this.maxEnergy) {
+                    const scale = this.maxEnergy / this.currentEnergy;
+                    
+                    // Compress high first, then mid, bass last
+                    this.modes[2].a *= scale * 0.5;  // High compressed most
+                    this.modes[1].a *= scale * 0.7;  // Mid compressed medium
+                    this.modes[0].a *= scale * 0.9;  // Low compressed least
+                    
+                    // Recalculate energies
+                    for (let mode of this.modes) {
+                        mode.energy = 0.5 * (mode.v * mode.v + 
+                                           mode.omega * mode.omega * 
+                                           mode.a * mode.a);
+                    }
+                    this.currentEnergy = this.modes.reduce((sum, m) => sum + m.energy, 0);
+                }
+                
+                // Update audio gains (amplitude controls volume/filter strength)
+                for (let mode of this.modes) {
+                    const targetGain = Math.max(0, Math.min(1, Math.abs(mode.a) * 0.3));
+                    if (mode.gain) {
+                        mode.gain.gain.linearRampToValueAtTime(
+                            targetGain,
+                            this.audioContext.currentTime + dt
+                        );
+                    }
+                    
+                    // In processing mode, also modulate filter Q (resonance)
+                    if (this.mode === 'processing' && mode.filter) {
+                        const resonance = 1.0 + Math.abs(mode.a) * 4.0;
+                        mode.filter.Q.linearRampToValueAtTime(
+                            resonance,
+                            this.audioContext.currentTime + dt
+                        );
+                    }
+                }
+            }
+            
+            getEnergies() {
+                return {
+                    low: this.modes[0].energy,
+                    mid: this.modes[1].energy,
+                    high: this.modes[2].energy,
+                    total: this.currentEnergy
+                };
+            }
+            
+            getBandAmplitudes() {
+                return this.modes.map(m => Math.abs(m.a));
+            }
+        }
+
+        // === TOUCH CONTROLLER ===
+        class TouchController {
+            constructor(element, onChange) {
+                this.element = element;
+                this.onChange = onChange;
+                this.isActive = false;
+                this.x = 0.5;
+                this.y = 0.5;
+                
+                this.paramMappings = {
+                    phaseVelocity: { min: 0.2, max: 3.0, default: 1.0 },
+                    apertureWidth: { min: 0.5, max: 2.0, default: 1.0 },
+                    couplingStrength: { min: 0.1, max: 2.0, default: 1.0 },
+                    lowBandAmp: { min: 0.2, max: 2.0, default: 1.0 },
+                    midBandAmp: { min: 0.2, max: 2.0, default: 1.0 },
+                    highBandAmp: { min: 0.2, max: 2.0, default: 1.0 }
+                };
+                
+                this.xParam = 'phaseVelocity';
+                this.yParam = 'apertureWidth';
+                
+                this.setupEvents();
+            }
+            
+            setupEvents() {
+                const updateTouch = (e) => {
+                    e.preventDefault();
+                    const touch = e.touches ? e.touches[0] : e;
+                    const rect = this.element.getBoundingClientRect();
+                    
+                    this.x = (touch.clientX - rect.left) / rect.width;
+                    this.y = 1 - ((touch.clientY - rect.top) / rect.height); // Invert Y
+                    
+                    this.x = Math.max(0, Math.min(1, this.x));
+                    this.y = Math.max(0, Math.min(1, this.y));
+                    
+                    if (this.onChange) {
+                        this.onChange(this.getValues());
+                    }
+                    
+                    return { x: touch.clientX - rect.left, y: touch.clientY - rect.top };
+                };
+                
+                this.element.addEventListener('touchstart', (e) => {
+                    this.isActive = true;
+                    const pos = updateTouch(e);
+                    this.showIndicator(pos.x, pos.y);
+                });
+                
+                this.element.addEventListener('touchmove', (e) => {
+                    if (this.isActive) {
+                        const pos = updateTouch(e);
+                        this.showIndicator(pos.x, pos.y);
+                    }
+                });
+                
+                this.element.addEventListener('touchend', () => {
+                    this.isActive = false;
+                    this.hideIndicator();
+                });
+                
+                this.element.addEventListener('mousedown', (e) => {
+                    this.isActive = true;
+                    const pos = updateTouch(e);
+                    this.showIndicator(pos.x, pos.y);
+                });
+                
+                this.element.addEventListener('mousemove', (e) => {
+                    if (this.isActive) {
+                        const pos = updateTouch(e);
+                        this.showIndicator(pos.x, pos.y);
+                    }
+                });
+                
+                this.element.addEventListener('mouseup', () => {
+                    this.isActive = false;
+                    this.hideIndicator();
+                });
+                
+                this.element.addEventListener('mouseleave', () => {
+                    if (this.isActive) {
+                        this.isActive = false;
+                        this.hideIndicator();
+                    }
+                });
+            }
+            
+            showIndicator(x, y) {
+                const indicator = document.getElementById('touchIndicator');
+                indicator.style.left = x + 'px';
+                indicator.style.top = y + 'px';
+                indicator.classList.add('active');
+            }
+            
+            hideIndicator() {
+                const indicator = document.getElementById('touchIndicator');
+                indicator.classList.remove('active');
+            }
+            
+            mapValue(normalized, param) {
+                const mapping = this.paramMappings[param];
+                return mapping.min + normalized * (mapping.max - mapping.min);
+            }
+            
+            getValues() {
+                const values = {};
+                
+                // Set all to defaults
+                for (let param in this.paramMappings) {
+                    values[param] = this.paramMappings[param].default;
+                }
+                
+                // Override X and Y based on selection
+                values[this.xParam] = this.mapValue(this.x, this.xParam);
+                values[this.yParam] = this.mapValue(this.y, this.yParam);
+                
+                return values;
+            }
+            
+            setParams(xParam, yParam) {
+                this.xParam = xParam;
+                this.yParam = yParam;
+            }
+        }
+
+        // === VISUALIZER ===
+        class Visualizer {
+            constructor(canvas, cavityEngine) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.cavity = cavityEngine;
+                this.resize();
+                
+                window.addEventListener('resize', () => this.resize());
+            }
+            
+            resize() {
+                const rect = this.canvas.parentElement.getBoundingClientRect();
+                this.canvas.width = rect.width;
+                this.canvas.height = rect.height;
+                this.centerX = this.canvas.width / 2;
+                this.centerY = this.canvas.height / 2;
+                this.scale = Math.min(this.canvas.width, this.canvas.height) * 0.35;
+            }
+            
+            draw(energies, bandAmps) {
+                const { width, height } = this.canvas;
+                this.ctx.clearRect(0, 0, width, height);
+                
+                // Background gradient
+                const grad = this.ctx.createRadialGradient(
+                    this.centerX, this.centerY, 0,
+                    this.centerX, this.centerY, this.scale * 2
+                );
+                grad.addColorStop(0, 'rgba(26, 26, 46, 0.3)');
+                grad.addColorStop(1, 'rgba(10, 10, 10, 1)');
+                this.ctx.fillStyle = grad;
+                this.ctx.fillRect(0, 0, width, height);
+                
+                // Generate boundary with current band amplitudes
+                const boundary = this.cavity.generateBoundary(360, bandAmps);
+                
+                // Draw filled cavity
+                this.ctx.save();
+                this.ctx.translate(this.centerX, this.centerY);
+                this.ctx.scale(this.scale, this.scale);
+                
+                // Outer boundary
+                this.ctx.beginPath();
+                boundary.outer.forEach((p, i) => {
+                    if (i === 0) this.ctx.moveTo(p.x, p.y);
+                    else this.ctx.lineTo(p.x, p.y);
+                });
+                this.ctx.closePath();
+                
+                // Inner boundary (reverse)
+                boundary.inner.reverse().forEach(p => {
+                    this.ctx.lineTo(p.x, p.y);
+                });
+                
+                // Fill with energy-based color
+                const totalEnergy = energies.total / 3.0;
+                const hue = 200 + totalEnergy * 60;
+                const sat = 50 + totalEnergy * 30;
+                const light = 30 + totalEnergy * 20;
+                this.ctx.fillStyle = `hsl(${hue}, ${sat}%, ${light}%)`;
+                this.ctx.fill();
+                
+                // Stroke
+                this.ctx.strokeStyle = '#4a9eff';
+                this.ctx.lineWidth = 0.01;
+                this.ctx.stroke();
+                
+                // Draw spine
+                this.ctx.beginPath();
+                for (let i = 0; i <= 360; i++) {
+                    const t = (i / 360) * 2 * Math.PI;
+                    const p = this.cavity.spinePoint(t);
+                    if (i === 0) this.ctx.moveTo(p.x, p.y);
+                    else this.ctx.lineTo(p.x, p.y);
+                }
+                this.ctx.closePath();
+                this.ctx.strokeStyle = 'rgba(74, 158, 255, 0.3)';
+                this.ctx.lineWidth = 0.005;
+                this.ctx.stroke();
+                
+                this.ctx.restore();
+                
+                // Energy indicators
+                this.drawEnergyRings(energies);
+            }
+            
+            drawEnergyRings(energies) {
+                const rings = [
+                    { energy: energies.low, color: '#ff6b6b', radius: 0.7 },
+                    { energy: energies.mid, color: '#ffd93d', radius: 0.85 },
+                    { energy: energies.high, color: '#6bcf7f', radius: 1.0 }
+                ];
+                
+                this.ctx.save();
+                rings.forEach(ring => {
+                    const radius = this.scale * ring.radius;
+                    const alpha = Math.min(1, ring.energy * 0.4);
+                    
+                    this.ctx.strokeStyle = ring.color;
+                    this.ctx.globalAlpha = alpha;
+                    this.ctx.lineWidth = 2 + ring.energy * 3;
+                    this.ctx.beginPath();
+                    this.ctx.arc(this.centerX, this.centerY, radius, 0, 2 * Math.PI);
+                    this.ctx.stroke();
+                });
+                this.ctx.restore();
+            }
+        }
+
+        // === MAIN APP ===
+        const cavity = new CavityEngine();
+        const audio = new AudioEngine();
+        const canvas = document.getElementById('canvas');
+        const viz = new Visualizer(canvas, cavity);
+        
+        let touchInput = {
+            phaseVelocity: 1.0,
+            apertureWidth: 1.0,
+            couplingStrength: 1.0,
+            lowBandAmp: 1.0,
+            midBandAmp: 1.0,
+            highBandAmp: 1.0
+        };
+        
+        const touchPad = document.getElementById('touchPad');
+        const touchCtrl = new TouchController(touchPad, (values) => {
+            touchInput = values;
+        });
+        
+        // UI Controls
+        document.getElementById('xAxisParam').addEventListener('change', (e) => {
+            touchCtrl.setParams(e.target.value, document.getElementById('yAxisParam').value);
+        });
+        
+        document.getElementById('yAxisParam').addEventListener('change', (e) => {
+            touchCtrl.setParams(document.getElementById('xAxisParam').value, e.target.value);
+        });
+        
+        const startBtn = document.getElementById('startBtn');
+        const micBtn = document.getElementById('micBtn');
+        const generativeBtn = document.getElementById('generativeBtn');
+        const audioFileInput = document.getElementById('audioFile');
+        let audioStarted = false;
+        
+        startBtn.addEventListener('click', async () => {
+            if (!audioStarted) {
+                await audio.init();
+                audio.start();
+                startBtn.classList.add('active');
+                startBtn.textContent = 'Audio Running';
+                audioStarted = true;
+            } else {
+                if (audio.isRunning) {
+                    audio.stop();
+                    startBtn.classList.remove('active');
+                    startBtn.textContent = 'Resume Audio';
+                } else {
+                    audio.start();
+                    startBtn.classList.add('active');
+                    startBtn.textContent = 'Audio Running';
+                }
+            }
+        });
+        
+        micBtn.addEventListener('click', async () => {
+            if (!audioStarted) {
+                await audio.init();
+                audioStarted = true;
+            }
+            
+            const success = await audio.setupMicrophone();
+            if (success) {
+                audio.start();
+                micBtn.classList.add('active');
+                micBtn.textContent = 'Mic Active';
+                generativeBtn.classList.remove('active');
+                startBtn.classList.add('active');
+                startBtn.textContent = 'Audio Running';
+                document.getElementById('status').innerHTML = 'Microphone input • Cavity processing <span class="mode-badge mode-processing">Processing</span>';
+            } else {
+                alert('Microphone access denied. Please allow microphone access and try again.');
+            }
+        });
+        
+        generativeBtn.addEventListener('click', () => {
+            if (!audioStarted) return;
+            
+            audio.setMode('generative');
+            generativeBtn.classList.add('active');
+            micBtn.classList.remove('active');
+            document.getElementById('status').innerHTML = 'Touch to modulate <span class="mode-badge mode-generative">Generative</span>';
+        });
+        
+        audioFileInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            if (!audioStarted) {
+                await audio.init();
+                audioStarted = true;
+            }
+            
+            try {
+                await audio.loadAudioFile(file);
+                audio.start();
+                generativeBtn.classList.remove('active');
+                micBtn.classList.remove('active');
+                startBtn.classList.add('active');
+                startBtn.textContent = 'Audio Running';
+                document.getElementById('status').innerHTML = `Playing: ${file.name} <span class="mode-badge mode-processing">Processing</span>`;
+            } catch (err) {
+                alert('Error loading audio file: ' + err.message);
+            }
+        });
+        
+        document.getElementById('toggleInfo').addEventListener('click', () => {
+            const info = `
+CAVITY INSTRUMENT - OUROBOROS C
+
+A closed-loop resonant constraint-vessel that can both 
+generate and process audio through coupled oscillators.
+
+═══════════════════════════════════════════════════
+
+TWO MODES:
+
+1. PURE GENERATIVE (default)
+   - Creates sound from coupled oscillators
+   - Three sine waves (110Hz, 220Hz, 440Hz)
+   - Touch modulates the system
+
+2. AUDIO PROCESSING
+   - Upload file or use microphone
+   - Audio split into low/mid/high bands
+   - Cavity geometry filters and resonates input
+   - Touch controls how bands are modulated
+
+═══════════════════════════════════════════════════
+
+TOUCH PAD:
+- Drag to control assigned parameters
+- X/Y axes independently assignable
+- Try: X=Tempo, Y=Aperture Width
+
+PARAMETERS:
+- Phase Velocity: Speed of loop traversal
+- Aperture Width: Cavity bandwidth
+- Coupling Strength: How bands influence each other
+- Band Amplitudes: Individual low/mid/high levels
+
+═══════════════════════════════════════════════════
+
+THREE COUPLED MODES:
+- LOW (red): Bass, drives the system strongly
+- MID (yellow): Harmonic motion, couples both ways
+- HIGH (green): Texture, couples weakly
+
+GOVERNOR:
+Prevents all bands from spiking simultaneously.
+Under load: high→mid→bass compression.
+Coherence maintained through constraint.
+
+═══════════════════════════════════════════════════
+
+ARCHITECTURE:
+The cavity geometry IS the music/effect.
+Coupled oscillators + asymmetric coupling + governor.
+
+Try uploading drums, saxophone, or any audio source!
+            `.trim();
+            alert(info);
+        });
+        
+        // Animation loop
+        let lastTime = performance.now();
+        
+        function animate(currentTime) {
+            const dt = Math.min((currentTime - lastTime) / 1000, 0.1);
+            lastTime = currentTime;
+            
+            // Update audio engine
+            audio.update(dt, touchCtrl.isActive ? touchInput : null);
+            
+            // Get current energies
+            const energies = audio.getEnergies();
+            const bandAmps = audio.getBandAmplitudes();
+            
+            // Scale band amps for visualization
+            const vizAmps = [
+                cavity.bands[0].amp * bandAmps[0] * touchInput.apertureWidth,
+                cavity.bands[1].amp * bandAmps[0] * touchInput.apertureWidth,
+                cavity.bands[2].amp * bandAmps[1] * touchInput.apertureWidth,
+                cavity.bands[3].amp * bandAmps[1] * touchInput.apertureWidth,
+                cavity.bands[4].amp * bandAmps[1] * touchInput.apertureWidth,
+                cavity.bands[5].amp * bandAmps[2] * touchInput.apertureWidth,
+                cavity.bands[6].amp * bandAmps[2] * touchInput.apertureWidth,
+                cavity.bands[7].amp * bandAmps[2] * touchInput.apertureWidth
+            ];
+            
+            // Draw
+            viz.draw(energies, vizAmps);
+            
+            // Update energy display
+            const normalize = (e) => Math.min(100, (e / 1.0) * 100);
+            document.getElementById('lowEnergy').style.width = normalize(energies.low) + '%';
+            document.getElementById('midEnergy').style.width = normalize(energies.mid) + '%';
+            document.getElementById('highEnergy').style.width = normalize(energies.high) + '%';
+            
+            requestAnimationFrame(animate);
+        }
+        
+        animate(performance.now());
+    </script>
+</body>
+</html>

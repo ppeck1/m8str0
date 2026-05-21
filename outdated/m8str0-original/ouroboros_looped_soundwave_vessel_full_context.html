@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Looped Soundwave Vessel (Ouroboros C) — Full Context & Math</title>
+  <style>
+    :root{ --bg:#0b0c10; --card:#121826; --text:#e6e6e6; --muted:#b6b6b6; --accent:#7aa2ff; --line:#263049;}
+    body{ margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial; background:var(--bg); color:var(--text); }
+    header{ padding:28px 18px; border-bottom:1px solid var(--line); background:linear-gradient(180deg, #101726, #0b0c10); }
+    h1{ margin:0 0 6px; font-size:22px; }
+    header p{ margin:0; color:var(--muted); max-width:980px; }
+    main{ max-width:980px; margin:0 auto; padding:18px; }
+    section{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin:14px 0; }
+    h2{ margin:0 0 10px; font-size:18px; }
+    h3{ margin:18px 0 8px; font-size:15px; color:#d7d7ff; }
+    p,li{ line-height:1.45; }
+    code, pre{ background:#0e1422; border:1px solid #202a44; border-radius:10px; }
+    pre{ padding:12px; overflow:auto; }
+    code{ padding:2px 6px; }
+    .callout{ border-left:4px solid var(--accent); padding:10px 12px; background:#0e1422; border-radius:10px; color:var(--muted); }
+    .grid{ display:grid; gap:12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    table{ width:100%; border-collapse:collapse; margin-top:8px; }
+    th,td{ padding:10px; border-bottom:1px solid #1f2942; vertical-align:top; }
+    th{ text-align:left; color:#d7d7ff; font-weight:600; }
+    .small{ font-size:13px; color:var(--muted); }
+    a{ color:var(--accent); }
+  </style>
+  <script>
+    // Toggle blocks (for quick scanning on mobile)
+    function toggle(id){
+      const el=document.getElementById(id);
+      if(!el) return;
+      el.style.display = (el.style.display==='none') ? 'block' : 'none';
+    }
+  </script>
+  <!-- MathJax for equations -->
+  <script>
+    window.MathJax = { tex: { inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']] } };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+</head>
+
+<body>
+<header>
+  <h1>Looped Soundwave Vessel (Ouroboros C)</h1>
+  <p>
+    A “soundwave, halved, vertical, smoothed into one hole” turned into a closed-loop teardrop vessel with a geometric return path.
+    Includes meaning, geometry, parametric math, SVG/CAD recipes, and a “polyrhythmic agreement” model (coupled oscillators + governance).
+  </p>
+  <p class="small">Prepared for Paul — 2026-01-12</p>
+</header>
+
+<main>
+
+<section>
+  <h2>1) What this is (plain language)</h2>
+  <div class="callout">
+    <strong>One sentence:</strong> A closed-loop resonant constraint-vessel whose aperture is a band-limited waveform; “music” emerges from traversing and coupling its modes under a governor (constraints) rather than directly “playing notes.”
+  </div>
+
+  <h3>Meaning baked into shape</h3>
+  <ul>
+    <li><strong>Tip (narrow)</strong> = intake / selection / constraint</li>
+    <li><strong>Belly (wide)</strong> = capacity / accumulation / resonance</li>
+    <li><strong>Return (ouroboros)</strong> = feedback / recursion / learning</li>
+    <li><strong>Single continuous hole</strong> = coherence: no segmented chambers, no “thirds,” no plane-collapse into compartments</li>
+  </ul>
+
+  <h3>Why it’s “architecting the artist”</h3>
+  <p>
+    Instead of picking each note, you set the <em>degrees of freedom</em>: how wide the channel can become, how fast it can change,
+    what can modulate what, and what gets clamped when load spikes. The “artist” is the emergent behavior inside those constraints.
+  </p>
+</section>
+
+<section>
+  <h2>2) Yes — polyrhythmic agreement, in music</h2>
+  <p>
+    Polyrhythm is multiple periodic processes running together. “Agreement” is when they stay intelligible and synergistic
+    rather than collapsing into mush. In math terms: <strong>phase relationships stay bounded</strong> (lock, drift with limits, or re-lock).
+  </p>
+
+  <div class="grid">
+    <div>
+      <h3>Two stable ways to get agreement</h3>
+      <ol>
+        <li><strong>Rational ratios</strong>: frequencies related by small integers (e.g., 3:2, 5:4).</li>
+        <li><strong>Weak coupling + governance</strong>: oscillators influence each other just enough to form a shared groove,
+          while a governor prevents simultaneous saturation.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>In your vessel language</h3>
+      <ul>
+        <li>Each “surface/mode” is an oscillator layer (bass/mid/high, or separate cavities).</li>
+        <li>The loop traversal is a phase variable that all layers reference.</li>
+        <li>Agreement is the system keeping <em>one coherent channel</em> while permitting internal counter-motion.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>3) Geometry: Ouroboros C loop (teardrop spine + variable aperture)</h2>
+
+  <h3>3.1 Teardrop spine (closed curve)</h3>
+  <p>Let \(t \in [0, 2\pi)\). Define a teardrop-ish closed curve using a simple polar form:</p>
+  \[
+    r(t)=R\,(1-\alpha\cos t)
+  \]
+  \[
+    x(t)=r(t)\cos t,\quad y(t)=r(t)\sin t
+  \]
+  <p class="small">Where \(R\) sets size, and \(\alpha \in (0,1)\) controls pointiness (closer to 1 = sharper tip).</p>
+
+  <h3>3.2 Vertical orientation (“tip to bottom”)</h3>
+  <p>Flip or rotate so the tip reads as “top”:</p>
+  \[
+    X(t)=x(t),\quad Y(t)=-y(t)
+  \]
+
+  <h3>3.3 Smooth, single aperture from “frequency bands”</h3>
+  <p>
+    The aperture width is a band-limited sum (smooth by construction). This is the core translation of your “soundwave halved and smoothed” into geometry:
+  </p>
+  \[
+    w(t)=w_0 + \sum_{k=1}^{K} a_k \cos(kt+\phi_k)
+  \]
+  <p><strong>Constraints:</strong> Keep \(K\) small (6–10). Ensure \(w(t) > w_{min} > 0\) for all \(t\).</p>
+
+  <h3>Band mapping (simple & controllable)</h3>
+  <table>
+    <thead><tr><th>Band</th><th>Coefficients</th><th>Geometric effect</th><th>Musical effect</th></tr></thead>
+    <tbody>
+      <tr><td>Low</td><td>\(a_1, a_2\)</td><td>Big “breath” changes</td><td>Phrase-level groove / density gate</td></tr>
+      <tr><td>Mid</td><td>\(a_3..a_5\)</td><td>Muscle undulation</td><td>Rhythm and harmonic motion</td></tr>
+      <tr><td>High</td><td>\(a_6..a_K\) (small)</td><td>Texture only (avoid teeth)</td><td>Timbre shimmer / articulation</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>4) From spine + width → one continuous “hole” boundary (SVG/CAD math)</h2>
+  <p>Define the 2D spine \(\mathbf{p}(t)\) and compute tangent and normal:</p>
+
+  \[
+    \mathbf{p}(t)=\begin{bmatrix}X(t)\\Y(t)\end{bmatrix},\quad
+    \mathbf{p}'(t)=\frac{d\mathbf{p}}{dt}
+  \]
+  \[
+    \hat{\mathbf{T}}(t)=\frac{\mathbf{p}'(t)}{\|\mathbf{p}'(t)\|},\quad
+    \hat{\mathbf{N}}(t)=\begin{bmatrix}-\hat{T}_y(t)\\ \hat{T}_x(t)\end{bmatrix}
+  \]
+
+  <p>Then inner/outer boundaries:</p>
+  \[
+    \mathbf{p}_{\pm}(t)=\mathbf{p}(t)\pm \frac{w(t)}{2}\,\hat{\mathbf{N}}(t)
+  \]
+
+  <h3>SVG sampling recipe (no libraries required)</h3>
+  <pre><code>// 1) sample t from 0..2π in N steps (e.g., N=720)
+// 2) compute p_plus(t_i) points in forward order
+// 3) compute p_minus(t_i) points in reverse order
+// 4) concatenate into one closed polygon path:
+//    path = "M p_plus[0] L ... L p_plus[N-1] L p_minus[0] ... Z"</code></pre>
+
+  <p class="small">
+    This yields a single closed outline that reads as “one hole.” To make it feel more “tip-to-belly,” you can nonlinearly stretch Y:
+    \(Y \leftarrow \text{sign}(Y)\,|Y|^\gamma,\ \gamma \in [1.2,1.8]\).
+  </p>
+</section>
+
+<section>
+  <h2>5) Ouroboros “return” without a second tunnel (3D fold)</h2>
+  <p>
+    Instead of adding a separate return tube (which would create a second chamber), we fold the same cavity in 3D.
+    The return is topological/visual: the path comes back spatially while remaining one continuous void.
+  </p>
+
+  <h3>3D lift function</h3>
+  \[
+    z(t)=Z_0\sin t + Z_1\sin 2t
+  \]
+  <p class="small">Choose \(Z_0\) for primary lift and \(Z_1\) to bias tip-vs-belly emphasis.</p>
+
+  <h3>Implementation concept</h3>
+  <ul>
+    <li>Create a 3D curve spine \((X(t), Y(t), Z(t))\).</li>
+    <li>Sweep/loft a profile whose radius is \(w(t)/2\) along that curve.</li>
+    <li>Use a shell (solidify) to form walls. Keep the interior one continuous cavity.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>6) Blender / CAD build steps (practical)</h2>
+
+  <h3>Blender (Geometry Nodes recommended)</h3>
+  <ol>
+    <li><strong>Create spine curve:</strong> Either import sampled points from the math or sculpt a teardrop curve and later replace with math.</li>
+    <li><strong>Parameterize:</strong> Use curve parameter \(t\) (0..1 mapped to 0..2π).</li>
+    <li><strong>Width field:</strong> Implement \(w(t)\) as a sum of sines/cosines (few terms).</li>
+    <li><strong>Sweep:</strong> “Curve to Mesh” with a small profile curve. Drive profile scale by \(w(t)\).</li>
+    <li><strong>Ouroboros fold:</strong> Offset points in Z by \(z(t)\) so the path visually returns.</li>
+    <li><strong>Shell:</strong> Solidify for wall thickness.</li>
+  </ol>
+
+  <h3>CAD (parametric sketch → sweep)</h3>
+  <ol>
+    <li>Sketch the spine as a closed spline (from sampled points).</li>
+    <li>Create a normal plane along the spine (or use a sweep with variable radius).</li>
+    <li>Sweep a profile with variable radius \(w(t)/2\).</li>
+    <li>Shell the solid to create a cavity.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>7) “Good looped multisurface music” — coupled oscillator model</h2>
+  <p>
+    “Multi-surface” here means multiple interacting modes (bands, layers, or coupled cavities) sharing a loop reference
+    while maintaining coherence. The stable pattern is: <strong>weak coupling + asymmetric influence + a governor.</strong>
+  </p>
+
+  <h3>7.1 Loop traversal as a phase variable</h3>
+  \[
+    \dot{\theta}=\omega_0 + \beta\,m(t)
+  \]
+  <p class="small">
+    \(\theta\) is “where you are” on the loop; \(\omega_0\) is tempo; \(m(t)\) is modulation (slow LFO, envelope follower, gesture).
+  </p>
+
+  <h3>7.2 Coupled modes (one per surface/band)</h3>
+  <p>For modes \(x_i\) (i = low, mid, high, …):</p>
+  \[
+    \ddot{x}_i + 2\zeta_i\omega_i\dot{x}_i + \omega_i^2 x_i
+    = \sum_{j\neq i} \kappa_{ij}(x_j-x_i) + u_i(t)
+  \]
+  <ul>
+    <li>\(\omega_i\): natural frequency of mode i</li>
+    <li>\(\zeta_i\): damping (ring/decay)</li>
+    <li>\(\kappa_{ij}\): coupling strengths</li>
+    <li>\(u_i(t)\): inputs (gestures, generative triggers)</li>
+  </ul>
+
+  <h3>Coupling rule for clarity</h3>
+  <div class="callout">
+    <strong>Asymmetric coupling:</strong> low → mid strong, mid → high moderate, high → others weak.
+    Avoid strong all-to-all symmetry or everything collapses into one samey oscillation.
+  </div>
+
+  <h3>7.3 Energy mapping to musical decisions</h3>
+  \[
+    E_i = \frac{1}{2}(\dot{x}_i^2+\omega_i^2 x_i^2)
+  \]
+  <ul>
+    <li>Note density \(D \propto E_{mid}\)</li>
+    <li>Filter cutoff \(f_c \propto E_{high}\)</li>
+    <li>Scale openness / chord set size \(\propto E_{low}\)</li>
+    <li>Tension / release from \(\frac{dE}{dt}\)</li>
+  </ul>
+
+  <h3>7.4 The governor (the “one hole” rule)</h3>
+  <p>Prevent simultaneous saturation:</p>
+  \[
+    \sum_i w_i E_i \le L_{max}
+  \]
+  <p>
+    If above threshold: compress highs first, then mids, bass last.
+    That keeps intelligible polyrhythms instead of noise.
+  </p>
+</section>
+
+<section>
+  <h2>8) Polyrhythmic agreement: the clean operational definition</h2>
+  <p>
+    Two (or more) rhythmic processes are in “agreement” when their relative phases do not diverge unboundedly and
+    their combined output stays intelligible under load.
+  </p>
+
+  <h3>Minimal math check (phase drift bounded)</h3>
+  <p>Let two oscillators have phases \(\phi_1, \phi_2\). Agreement means:</p>
+  \[
+    |\phi_1(t)-\phi_2(t)| \le C \quad \text{for long durations}
+  \]
+  <p class="small">Or it re-locks periodically with a bounded envelope (controlled drift).</p>
+
+  <h3>How to get this musically</h3>
+  <ol>
+    <li><strong>Integer ratios:</strong> choose \(\omega_2 = \frac{p}{q}\omega_1\) with small \(p,q\).</li>
+    <li><strong>Weak coupling:</strong> coupling term pulls phases together without removing identity.</li>
+    <li><strong>Governor:</strong> when density spikes, you reduce the most “fragile” layer (highs) first.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>9) Quick starter parameter set (safe, smooth, useful)</h2>
+  <p class="small">These are conservative defaults to make a nice shape and stable behavior.</p>
+  <table>
+    <thead><tr><th>Parameter</th><th>Suggested</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>\(R\)</td><td>1.0</td><td>Scale later in CAD</td></tr>
+      <tr><td>\(\alpha\)</td><td>0.75</td><td>Teardrop pointiness</td></tr>
+      <tr><td>\(w_0\)</td><td>0.22</td><td>Base aperture width</td></tr>
+      <tr><td>\(K\)</td><td>8</td><td>Band-limited smoothness</td></tr>
+      <tr><td>\(a_1,a_2\)</td><td>0.06, 0.03</td><td>Low band breath</td></tr>
+      <tr><td>\(a_3..a_5\)</td><td>0.02, 0.015, 0.01</td><td>Mid undulation</td></tr>
+      <tr><td>\(a_6..a_8\)</td><td>0.006, 0.004, 0.003</td><td>High texture only</td></tr>
+      <tr><td>\(\phi_k\)</td><td>0</td><td>Start simple; later vary for asymmetry</td></tr>
+      <tr><td>\(Z_0,Z_1\)</td><td>0.25, 0.10</td><td>3D fold / return emphasis</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>10) If you build this as an instrument</h2>
+  <div class="grid">
+    <div>
+      <h3>Artist play mode</h3>
+      <ul>
+        <li>Gesture changes \(m(t)\) (tempo sway), and band weights \(a_k\).</li>
+        <li>System stays safe: fixed scales, governor clamps overload.</li>
+        <li>Feels like “inhabiting a space.”</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Engineer/architect mode</h3>
+      <ul>
+        <li>You change the coupling matrix \(\kappa_{ij}\).</li>
+        <li>You decide which variables can modulate which.</li>
+        <li>You tune \(L_{max}\) and the compression order (high→mid→low).</li>
+      </ul>
+    </div>
+  </div>
+  <p class="small">
+    This is the core move: the musician is not just “playing notes,” but shaping the constraint-field that makes notes inevitable.
+  </p>
+</section>
+
+<section>
+  <h2>Appendix: Collapse-free checklist</h2>
+  <ul>
+    <li>Keep aperture smooth: small \(K\), small high-band amplitudes.</li>
+    <li>Never let \(w(t)\) reach 0 (no pinch-off unless intentional).</li>
+    <li>Asymmetric coupling beats symmetric coupling for clarity.</li>
+    <li>Governor prevents “everything loud at once.”</li>
+    <li>Prefer rational ratios for polyrhythms you want to feel “inevitable.”</li>
+  </ul>
+</section>
+
+</main>
+</body>
+</html>

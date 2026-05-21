@@ -27,6 +27,12 @@ desktop.ini
 # ── Claude Code session data ──────────────────────────────────────────────────
 .claude/
 
+# ── Outdated archive — nested node_modules / build artefacts ─────────────────
+outdated/m8str0-original/node_modules/
+outdated/m8str0-original/dist/
+outdated/m8str0-original/.vite/
+outdated/m8str0-original/.tsbuildinfo
+
 # ── Logs ─────────────────────────────────────────────────────────────────────
 *.log
 npm-debug.log*

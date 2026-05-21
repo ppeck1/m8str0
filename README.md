@@ -13,22 +13,23 @@
 ## Table of Contents
 
 1. [What is M8str0?](#what-is-m8str0)
-2. [Quick Start](#quick-start)
-3. [Feature Overview](#feature-overview)
-4. [Interface Guide](#interface-guide)
-5. [Node Registry & Variable Map](#node-registry--variable-map)
+2. [Repository Structure](#repository-structure)
+3. [Quick Start](#quick-start)
+4. [Feature Overview](#feature-overview)
+5. [Interface Guide](#interface-guide)
+6. [Node Registry & Variable Map](#node-registry--variable-map)
    - [Signal Types (Port Kinds)](#signal-types-port-kinds)
    - [Input Nodes](#input-nodes)
    - [Audio Nodes](#audio-nodes)
    - [Control Nodes](#control-nodes)
    - [Visual Output Nodes](#visual-output-nodes)
    - [Vision Nodes](#vision-nodes)
-6. [Patch Format](#patch-format)
-7. [Sample Patches](#sample-patches)
-8. [Architecture](#architecture)
-9. [Privacy](#privacy)
-10. [Contributing](#contributing)
-11. [License](#license)
+7. [Patch Format](#patch-format)
+8. [Sample Patches](#sample-patches)
+9. [Architecture](#architecture)
+10. [Privacy](#privacy)
+11. [Contributing](#contributing)
+12. [License](#license)
 
 ---
 
@@ -46,12 +47,26 @@ You build instruments by dragging nodes onto a canvas and connecting their ports
 
 ---
 
+## Repository Structure
+
+```
+m8str0/
+├── current/        ← Active codebase (React 19 · TypeScript · Vite 6)
+├── outdated/       ← Archived prototypes and context exports (reference only)
+├── LICENSE
+└── README.md
+```
+
+All development happens inside **`current/`**. The `outdated/` folder is a historical archive; see [`outdated/README.md`](outdated/README.md) for details on its contents.
+
+---
+
 ## Quick Start
 
 ```bash
 # Clone
-git clone https://github.com/<you>/m8str0.git
-cd m8str0
+git clone https://github.com/peckx257/m8str0.git
+cd m8str0/current
 
 # Install
 npm install

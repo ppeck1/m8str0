@@ -1,0 +1,516 @@
+{
+  "handoff_name": "M⁸stro: Module 1 → Module 2 Complete System Architecture",
+  "handoff_id": "M8STRO_FULL_SYSTEM_HANDOFF_v1.0",
+  "date_generated": "2026-01-12",
+  "purpose": "Canonical system map for M⁸stro: what exists (Module 1), what's missing (Module 2), and the path to convergence. Optimized for coherence under token/time decay.",
+  
+  "canonical_definition": "M⁸stro is a physics-based audio composition system where 9 coupled oscillator layers are manipulated through gesture, evaluated by LLM for coherence, and regulated by energy conservation constraints. Module 1 established visualization substrate; Module 2 completes control→processing→export pipeline.",
+  
+  "frozen_substrate": {
+    "note": "These schemas are load-bearing anchors. Module 2 extends but NEVER replaces them.",
+    "engine_state_schema": {
+      "interface": "EngineState",
+      "properties": {
+        "layers": "LayerState[]",
+        "totalEnergy": "number",
+        "maxEnergy": "number",
+        "governorActive": "boolean",
+        "couplingMatrix": "number[][]"
+      },
+      "status": "frozen",
+      "version": "1.0"
+    },
+    "layer_state_schema": {
+      "interface": "LayerState",
+      "properties": {
+        "id": "string",
+        "amplitude": "number",
+        "frequency": "number",
+        "phase": "number",
+        "damping": "number",
+        "pan": "number [-1,+1]",
+        "depth": "number [0,1]",
+        "energy": "number"
+      },
+      "status": "frozen",
+      "version": "1.0"
+    },
+    "physics_equation": "a'' + 2ζω a' + ω²a = Σⱼ γᵢⱼ aⱼ + Fᵢ(t)",
+    "conservation_law": "E_total = Σ E_mode ≤ E_max",
+    "governor_policy": "compress high → mid → low (preserve structure first)"
+  },
+  
+  "module_1_complete": {
+    "status": "BUILT",
+    "achievement": "Visual feedback loop for audio physics substrate",
+    "components": {
+      "SpectrumAnalyzer": {
+        "function": "Per-layer FFT visualization",
+        "output": "Low/mid/high band summaries per layer",
+        "update_rate": "30fps",
+        "status": "working"
+      },
+      "SubstrateFlowViz": {
+        "function": "Coupling energy visualization",
+        "output": "Animated γᵢⱼ coupling flows + metrics",
+        "note": "Spectral overlap currently stubbed",
+        "status": "working"
+      },
+      "StereoFieldViz": {
+        "function": "Spatial positioning interface",
+        "interaction": "Drag to set pan/depth per layer",
+        "status": "working"
+      },
+      "VisualizationViewModel": {
+        "function": "Rendering loop coordinator",
+        "update_cycle": "30fps",
+        "data_source": "EngineState",
+        "metrics": "FPS, update time",
+        "status": "working"
+      }
+    },
+    "input_streams": {
+      "hands_fingers": {
+        "status": "interface_ready",
+        "mapping": "to_be_defined_in_module2"
+      },
+      "biometric_beat": {
+        "status": "interface_ready",
+        "mapping": "to_be_defined_in_module2"
+      },
+      "webcam": {
+        "status": "future",
+        "mapping": "deferred"
+      }
+    },
+    "accomplishment_summary": "Module 1 shows you what's happening in the substrate. You can see energy flows, coupling relationships, and spectral content. But you cannot yet CONDUCT it or EXPORT it."
+  },
+  
+  "module_2_requirements": {
+    "status": "SPECIFICATION",
+    "gap": "Control → Processing → Export pipeline missing",
+    "critical_missing_components": {
+      "per_layer_control_strips": {
+        "priority": "critical",
+        "elements": [
+          "fader (amplitude control)",
+          "pan/depth controls",
+          "mute/solo buttons",
+          "send levels (reverb, delay)"
+        ],
+        "acceptance_test": "Fader movement changes layer energy in real-time"
+      },
+      "per_layer_eq_fx": {
+        "priority": "critical",
+        "eq_bands": [
+          {
+            "band": "low",
+            "type": "shelf",
+            "params": ["cutoff_hz", "gain_db"]
+          },
+          {
+            "band": "mid",
+            "type": "peak",
+            "params": ["frequency_hz", "q_factor", "gain_db"]
+          },
+          {
+            "band": "high",
+            "type": "shelf",
+            "params": ["cutoff_hz", "gain_db"]
+          }
+        ],
+        "fx_rack": [
+          {
+            "type": "filter",
+            "variants": ["lowpass", "highpass", "bandpass"],
+            "params": ["cutoff", "resonance"]
+          },
+          {
+            "type": "delay",
+            "params": ["time_ms", "feedback", "mix"]
+          },
+          {
+            "type": "reverb",
+            "params": ["size", "decay", "mix"]
+          }
+        ],
+        "acceptance_test": "EQ changes visible in spectrum within 1 second"
+      },
+      "master_bus": {
+        "priority": "critical",
+        "chain": [
+          "input_meter",
+          "global_eq (3-band)",
+          "limiter (prevents E_total > E_max)",
+          "output_meter"
+        ],
+        "limiter_spec": {
+          "threshold_db": -0.5,
+          "attack_ms": 0.5,
+          "release_ms": 50,
+          "purpose": "Hardware enforcement of energy conservation"
+        },
+        "acceptance_test": "Limiter prevents clipping under intentional overload"
+      },
+      "lens_bar_ui": {
+        "priority": "high",
+        "components": {
+          "temperament_blend": {
+            "axes": [
+              "warm ←→ cool",
+              "sparse ←→ dense",
+              "organic ←→ synthetic"
+            ],
+            "function": "Bias macro behaviors without overriding safety bounds",
+            "implementation": "gradient sliders"
+          },
+          "role_macro_selector": {
+            "roles": ["FP", "MA", "TC", "WG", "LJ", "AS", "SI", "KK", "AR"],
+            "function": "Invoke 9-lattice instrument macros",
+            "active_limit": 3,
+            "note": "Each role is a preset coupling/damping/frequency configuration"
+          }
+        },
+        "acceptance_test": "Temperament slider audibly affects macro behavior"
+      },
+      "safety_panel": {
+        "priority": "high",
+        "displays": [
+          "E_total / E_max with progress bar",
+          "Governor status (active/inactive)",
+          "Compression mode indicator (high→mid→low)",
+          "Coherence score (from LLM)",
+          "Coupling balance indicator"
+        ],
+        "acceptance_test": "Governor activates when E_total approaches E_max"
+      },
+      "audio_synthesis_engine": {
+        "priority": "CRITICAL_BLOCKER",
+        "current_status": "MISSING_ENTIRELY",
+        "required": "WebAudio oscillator synthesis + export",
+        "architecture": {
+          "per_layer": {
+            "oscillator_node": "OscillatorNode (sine/saw/square)",
+            "gain_node": "GainNode (amplitude control)",
+            "eq_chain": "BiquadFilterNode x3 (low/mid/high)",
+            "fx_sends": "ConvolverNode (reverb), DelayNode"
+          },
+          "master": {
+            "summing": "All layers → master gain",
+            "limiting": "DynamicsCompressorNode (limiter mode)",
+            "output": "AudioContext.destination"
+          },
+          "export": {
+            "format": "WAV 48kHz 16-bit",
+            "method": "AudioContext → OfflineAudioContext → buffer → file"
+          }
+        },
+        "acceptance_test": "System produces audible sound matching visualization"
+      },
+      "llm_maestro_integration": {
+        "priority": "HIGH",
+        "function": "Evaluate mix coherence and suggest corrections",
+        "evaluation_loop": {
+          "frequency": "every 3 seconds (matches RCT decode target)",
+          "inputs": {
+            "engine_state": "current LayerState array",
+            "spectrum_data": "per-layer FFT analysis",
+            "coupling_matrix": "γᵢⱼ current values",
+            "energy_metrics": "E_total, E_max, governor status",
+            "user_gestures": "recent input history"
+          },
+          "constraint_checks": [
+            "energy_conservation: E_total ≤ E_max",
+            "spectral_balance: no frequency masking",
+            "coupling_coherence: stable interaction patterns",
+            "polyrhythmic_agreement: coordination without collapse",
+            "temperament_consistency: matches user preferences"
+          ],
+          "output": {
+            "coherence_score": "0.0-1.0 (RCT S metric)",
+            "constraint_scores": "per-constraint evaluation",
+            "suggested_corrections": [
+              {
+                "layer": "layer_id",
+                "parameter": "coupling_to_layer_X | damping | amplitude",
+                "delta": "minimal corrective change"
+              }
+            ],
+            "decay_state": "STABLE | DRIFT | SATURATION | COLLAPSE",
+            "explanation": "human-readable reasoning"
+          }
+        },
+        "ui_integration": {
+          "display": "Real-time coherence score + suggestion panel",
+          "controls": ["Apply", "Ignore", "Defer"],
+          "auto_correct_toggle": "optional automation"
+        },
+        "acceptance_test": "LLM detects spectral imbalance and suggests valid correction"
+      },
+      "gesture_mapping": {
+        "priority": "high",
+        "mappings": {
+          "hand_tracking": {
+            "hand_position_x": "→ layer pan",
+            "hand_position_y": "→ layer amplitude",
+            "hand_velocity": "→ attack/decay envelope",
+            "hand_distance": "→ coupling strength modifier"
+          },
+          "finger_positions": {
+            "finger_count": "→ active layer selector",
+            "finger_spread": "→ spectral width",
+            "pinch_gesture": "→ precision control mode"
+          },
+          "biometric_beat": {
+            "heart_rate": "→ master tempo bias",
+            "heart_rate_variability": "→ coupling randomness",
+            "beat_phase": "→ layer phase synchronization"
+          }
+        },
+        "temperament_influence": {
+          "note": "Temperament gradients bias but never override mappings",
+          "example": "warm temperament → lower frequencies favored in mappings"
+        },
+        "acceptance_test": "Hand movement produces audible and visible mix changes"
+      }
+    }
+  },
+  
+  "constraint_satisfaction_tracking": {
+    "methodology": "RCT weighted constraint satisfaction scoring",
+    "constraints": [
+      {
+        "id": "C1",
+        "name": "physics_fidelity",
+        "description": "Coupled oscillator equations govern all layer behavior",
+        "weight": 10,
+        "status": "satisfied",
+        "satisfaction_score": 1.0
+      },
+      {
+        "id": "C2",
+        "name": "energy_conservation",
+        "description": "E_total = Σ E_mode ≤ E_max enforced at all times",
+        "weight": 10,
+        "status": "satisfied",
+        "satisfaction_score": 1.0
+      },
+      {
+        "id": "C3",
+        "name": "30fps_rendering",
+        "description": "Visualization updates at minimum 30fps",
+        "weight": 8,
+        "status": "satisfied",
+        "satisfaction_score": 1.0
+      },
+      {
+        "id": "C4",
+        "name": "no_drift_between_modules",
+        "description": "EngineState schema frozen; Module 2 extends, not replaces",
+        "weight": 9,
+        "status": "satisfied",
+        "satisfaction_score": 1.0
+      },
+      {
+        "id": "C5",
+        "name": "gesture_to_physics_mapping",
+        "description": "Hand/finger inputs map to oscillator parameters",
+        "weight": 7,
+        "status": "unsatisfied",
+        "satisfaction_score": 0.0,
+        "delta_needed": "Implement gesture recognition + parameter mapping"
+      },
+      {
+        "id": "C6",
+        "name": "audio_output",
+        "description": "System produces actual sound, not just visualization",
+        "weight": 10,
+        "status": "unsatisfied",
+        "satisfaction_score": 0.0,
+        "delta_needed": "Implement WebAudio synthesis engine + export"
+      },
+      {
+        "id": "C7",
+        "name": "llm_balance_maestro",
+        "description": "LLM evaluates mix coherence and suggests corrections",
+        "weight": 9,
+        "status": "unsatisfied",
+        "satisfaction_score": 0.0,
+        "delta_needed": "Implement LLM integration + constraint evaluation loop"
+      }
+    ],
+    "current_aggregate_score": {
+      "calculation": "S(Module1) = (10*1.0 + 10*1.0 + 8*1.0 + 9*1.0 + 7*0.0 + 10*0.0 + 9*0.0) / (10+10+8+9+7+10+9)",
+      "value": 0.587,
+      "interpretation": "Module 1 established substrate foundation (physics + viz). 58.7% complete."
+    },
+    "convergence_target": {
+      "target_score": 0.85,
+      "delta_needed": 0.263,
+      "status": "Module 2 must satisfy remaining constraints to reach convergence"
+    },
+    "projected_score_after_module2": {
+      "calculation": "S(M⁸stro_complete) = (10+10+8+9+7+10+9) / 63",
+      "value": 1.0,
+      "status": "System converged. Ready for export/deployment."
+    }
+  },
+  
+  "development_pathway": {
+    "methodology": "RCT-guided delta application",
+    "phases": [
+      {
+        "phase_id": "M2_P1",
+        "name": "Control Surface",
+        "constraint_delta": "Partial satisfaction of C5 (control → physics connection)",
+        "deliverables": [
+          "Channel strips per layer (fader, pan, depth, mute/solo)",
+          "Wire faders to LayerState.amplitude",
+          "Wire pan/depth to LayerState spatial params",
+          "Real-time UI → EngineState binding"
+        ],
+        "acceptance_test": "Moving fader changes layer energy in real-time",
+        "estimated_ΔS": "+0.05"
+      },
+      {
+        "phase_id": "M2_P2",
+        "name": "Audio Engine",
+        "constraint_delta": "Satisfy C6 (audio output)",
+        "deliverables": [
+          "WebAudio oscillator per layer",
+          "Connect LayerState to AudioContext",
+          "Master bus + limiter implementation",
+          "Basic WAV export"
+        ],
+        "acceptance_test": "System produces audible sound matching visualization",
+        "estimated_ΔS": "+0.15"
+      },
+      {
+        "phase_id": "M2_P3",
+        "name": "EQ + FX",
+        "constraint_delta": "Extend C6 (spectral shaping)",
+        "deliverables": [
+          "3-band EQ per layer (BiquadFilterNode chain)",
+          "FX rack (delay using DelayNode, reverb using ConvolverNode)",
+          "Update SpectrumAnalyzer to reflect EQ effects",
+          "Master EQ implementation"
+        ],
+        "acceptance_test": "EQ changes visible in spectrum within 1s",
+        "estimated_ΔS": "+0.05"
+      },
+      {
+        "phase_id": "M2_P4",
+        "name": "LLM Maestro",
+        "constraint_delta": "Satisfy C7 (LLM evaluation)",
+        "deliverables": [
+          "3-second evaluation loop implementation",
+          "Claude API integration for constraint evaluation",
+          "Suggestion UI + auto-correct toggle",
+          "Coherence score display"
+        ],
+        "acceptance_test": "LLM detects imbalance and suggests valid correction",
+        "estimated_ΔS": "+0.12"
+      },
+      {
+        "phase_id": "M2_P5",
+        "name": "Gesture Mapping",
+        "constraint_delta": "Complete C5 (full gesture integration)",
+        "deliverables": [
+          "Hand tracking → oscillator parameter mappings",
+          "Biometric beat → tempo/phase control",
+          "Temperament gradients → macro bias implementation",
+          "Lens bar UI integration"
+        ],
+        "acceptance_test": "Hand movement audibly changes mix",
+        "estimated_ΔS": "+0.08"
+      }
+    ],
+    "convergence_check": {
+      "after_all_phases": "S(M⁸stro) = 1.0",
+      "status": "System converged. Ready for deployment."
+    }
+  },
+  
+  "differential_value_proposition": {
+    "title": "What Makes M⁸stro Different from Generic DAW",
+    "distinctions": [
+      {
+        "aspect": "Foundation",
+        "generic_daw": "Audio samples + effects chain",
+        "m8stro": "Physics-first: coupled oscillator equations govern all behavior"
+      },
+      {
+        "aspect": "Limiting",
+        "generic_daw": "Limiter prevents output clipping",
+        "m8stro": "Energy conservation as substrate law: E_total ≤ E_max at all times"
+      },
+      {
+        "aspect": "Balance",
+        "generic_daw": "Level meters + human ear",
+        "m8stro": "LLM evaluates coherence: understands polyrhythmic agreement, not just levels"
+      },
+      {
+        "aspect": "Interface",
+        "generic_daw": "Knobs, faders, piano roll",
+        "m8stro": "Gesture as composition: direct manipulation of phase space"
+      },
+      {
+        "aspect": "Methodology",
+        "generic_daw": "Built with standard agile/scrum",
+        "m8stro": "Tool built using same RCT principles it embodies (self-consistent substrate)"
+      }
+    ]
+  },
+  
+  "interface_architecture": {
+    "title": "2D/3D Maestro Interface with LLM Inversion",
+    "core_concept": "Human gestures → Physics → LLM evaluates → System corrects",
+    "layout": {
+      "gesture_canvas_2d": {
+        "inputs": ["hand_tracking", "finger_positions", "biometric_rhythm"],
+        "maps_to": ["oscillator_params", "coupling_strengths", "temperament_blend"]
+      },
+      "stereo_field_3d": {
+        "manipulation": ["layer_positions", "pan_depth_distance", "spatial_coherence"],
+        "visualization": "3D positioning of all 9 layers"
+      },
+      "llm_maestro_feedback": {
+        "update_frequency": "3 seconds",
+        "display": [
+          "coherence_score",
+          "energy_budget (E_total/E_max)",
+          "balance_assessment",
+          "suggested_corrections with Apply/Ignore/Defer controls"
+        ]
+      },
+      "module1_visualizations": {
+        "components": ["SpectrumAnalyzer", "SubstrateFlowViz", "Safety Panel"],
+        "position": "Bottom panel, always visible"
+      }
+    }
+  },
+  
+  "coherence_decay_mitigation": {
+    "purpose": "Maintain document integrity under token/time pressure",
+    "strategies": {
+      "frozen_schemas_as_anchors": "EngineState and LayerState are immutable reference points",
+      "constraint_scoring_numeric": "S=0.587 is single-number system health check",
+      "phase_progression_explicit": "M2_P1 → M2_P2 → ... with acceptance tests",
+      "differential_value_clear": "What M⁸stro IS vs what it IS NOT prevents drift"
+    },
+    "recovery_protocol": {
+      "if_context_lost": [
+        "Read frozen_substrate section first",
+        "Check constraint_satisfaction_tracking.current_aggregate_score",
+        "Identify which constraints are unsatisfied",
+        "Resume at appropriate development_pathway phase"
+      ]
+    }
+  },
+  
+  "versioning": {
+    "canon_version": "1.0",
+    "change_policy": "All future edits must be run through RCT (A→E→Δ→A′→C)",
+    "drift_prevention": "If aggregate S drops below 0.5 during development, invoke GATE and restore constraints"
+  }
+}

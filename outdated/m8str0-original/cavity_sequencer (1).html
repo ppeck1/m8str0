@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Cavity Sequencer - Resonant DAW</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0a0a0a;
+            color: #e0e0e0;
+            overflow: hidden;
+            touch-action: none;
+        }
+        
+        #app {
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            height: 100vh;
+        }
+        
+        #header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #0a0a0a 100%);
+            border-bottom: 2px solid #2a2a4a;
+            padding: 12px;
+        }
+        
+        #topControls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            background: #2a3a5a;
+            border: 1px solid #3a4a6a;
+            border-radius: 6px;
+            color: #e0e0e0;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        
+        .btn:active {
+            background: #3a4a7a;
+        }
+        
+        .btn.active {
+            background: #4a9eff;
+            color: #000;
+        }
+        
+        .btn.recording {
+            background: #ff4444;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        #transportControls {
+            display: flex;
+            gap: 6px;
+        }
+        
+        .transport-btn {
+            padding: 8px 12px;
+            background: #1a1a2e;
+            border: 1px solid #3a4a6a;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .transport-btn:active {
+            background: #2a2a3e;
+        }
+        
+        #bpmControl {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #1a1a2e;
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid #3a4a6a;
+        }
+        
+        #bpmControl label {
+            font-size: 11px;
+            color: #8a8a9a;
+        }
+        
+        #bpmControl input {
+            width: 50px;
+            background: transparent;
+            border: none;
+            color: #4a9eff;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        #loopControl {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #1a1a2e;
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid #3a4a6a;
+        }
+        
+        #loopControl label {
+            font-size: 11px;
+            color: #8a8a9a;
+        }
+        
+        #loopControl input {
+            width: 40px;
+            background: transparent;
+            border: none;
+            color: #6bcf7f;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        #mainView {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            overflow: hidden;
+        }
+        
+        #sequencerArea {
+            display: flex;
+            flex-direction: column;
+            border-right: 2px solid #2a2a4a;
+            overflow: hidden;
+        }
+        
+        #trackList {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+        
+        .track {
+            border-bottom: 1px solid #1a1a2a;
+            background: #0f0f1a;
+        }
+        
+        .track-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: #12131a;
+            border-bottom: 1px solid #2a2a3a;
+        }
+        
+        .track-name {
+            flex: 1;
+            font-size: 12px;
+            font-weight: 600;
+            color: #d0d0e0;
+        }
+        
+        .track-mute, .track-solo {
+            padding: 4px 8px;
+            font-size: 10px;
+            background: #1a1a2e;
+            border: 1px solid #2a2a3a;
+            border-radius: 4px;
+            cursor: pointer;
+            color: #8a8a9a;
+        }
+        
+        .track-mute.active {
+            background: #ff6b6b;
+            color: #000;
+        }
+        
+        .track-solo.active {
+            background: #ffd93d;
+            color: #000;
+        }
+        
+        .track-content {
+            padding: 8px;
+            min-height: 80px;
+        }
+        
+        .sequencer-grid {
+            display: grid;
+            gap: 2px;
+            background: #0a0a0a;
+            padding: 4px;
+            border-radius: 4px;
+        }
+        
+        .step {
+            aspect-ratio: 1;
+            background: #1a1a2e;
+            border: 1px solid #2a2a3a;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+        
+        .step.active {
+            background: #4a9eff;
+            border-color: #6ab9ff;
+        }
+        
+        .step.playing {
+            box-shadow: 0 0 8px #4a9eff;
+        }
+        
+        .step.beat-1 {
+            border-color: #4a4a6a;
+        }
+        
+        #pianoRoll {
+            display: none;
+            grid-template-rows: auto 1fr;
+        }
+        
+        #pianoRoll.active {
+            display: grid;
+        }
+        
+        .piano-grid {
+            display: grid;
+            grid-template-columns: 40px 1fr;
+            overflow-y: auto;
+            max-height: 300px;
+        }
+        
+        .piano-keys {
+            display: flex;
+            flex-direction: column-reverse;
+        }
+        
+        .piano-key {
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            background: #1a1a2e;
+            border: 1px solid #2a2a3a;
+            color: #8a8a9a;
+        }
+        
+        .piano-key.black {
+            background: #0a0a1a;
+        }
+        
+        .piano-notes {
+            display: grid;
+            position: relative;
+        }
+        
+        .note-row {
+            height: 20px;
+            border-bottom: 1px solid #1a1a1a;
+            position: relative;
+        }
+        
+        .note {
+            position: absolute;
+            background: #6bcf7f;
+            border: 1px solid #8adf9f;
+            border-radius: 2px;
+            height: 18px;
+            top: 1px;
+            cursor: pointer;
+        }
+        
+        #cavityViz {
+            display: flex;
+            flex-direction: column;
+            background: #000;
+        }
+        
+        #cavityCanvas {
+            flex: 1;
+            min-height: 300px;
+        }
+        
+        #touchPad {
+            height: 200px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #0a0a0a 100%);
+            border-top: 2px solid #2a2a4a;
+            position: relative;
+            cursor: crosshair;
+            touch-action: none;
+        }
+        
+        #touchIndicator {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border: 3px solid #4a9eff;
+            border-radius: 50%;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            opacity: 0;
+            transition: opacity 0.1s;
+            box-shadow: 0 0 20px rgba(74, 158, 255, 0.6);
+        }
+        
+        #touchIndicator.active {
+            opacity: 1;
+        }
+        
+        #touchParams {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            right: 8px;
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        
+        .param-select {
+            flex: 1;
+            min-width: 120px;
+            padding: 6px;
+            background: rgba(26, 26, 46, 0.9);
+            border: 1px solid #3a3a4a;
+            border-radius: 4px;
+            color: #e0e0e0;
+            font-size: 11px;
+        }
+        
+        #energyBars {
+            position: absolute;
+            bottom: 8px;
+            left: 8px;
+            right: 8px;
+            display: flex;
+            gap: 4px;
+        }
+        
+        .energy-bar {
+            flex: 1;
+            height: 20px;
+            background: #0a0a0a;
+            border: 1px solid #2a2a4a;
+            border-radius: 4px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .energy-fill {
+            height: 100%;
+            transition: width 0.1s ease-out;
+            border-radius: 3px;
+        }
+        
+        .energy-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 9px;
+            font-weight: 600;
+            z-index: 1;
+            text-shadow: 0 0 3px rgba(0,0,0,0.8);
+        }
+        
+        #addTrackBtn {
+            margin: 12px;
+            width: calc(100% - 24px);
+        }
+        
+        .sample-selector {
+            padding: 4px;
+            background: #1a1a2e;
+            border: 1px solid #2a2a3a;
+            border-radius: 4px;
+            font-size: 11px;
+            color: #e0e0e0;
+            margin-bottom: 4px;
+        }
+        
+        @media (max-width: 900px) {
+            #mainView {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr auto;
+            }
+            
+            #cavityViz {
+                max-height: 50vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div id="header">
+            <div id="topControls">
+                <div id="transportControls">
+                    <button class="transport-btn" id="playBtn">▶</button>
+                    <button class="transport-btn" id="stopBtn">⏹</button>
+                </div>
+                
+                <div id="bpmControl">
+                    <label>BPM</label>
+                    <input type="number" id="bpmInput" value="120" min="40" max="240">
+                </div>
+                
+                <div id="loopControl">
+                    <label>Loop</label>
+                    <input type="number" id="loopBars" value="4" min="1" max="16">
+                    <span style="font-size: 11px; color: #8a8a9a;">bars</span>
+                </div>
+                
+                <button class="btn" id="metronomeBtn">Metronome</button>
+                <button class="btn active" id="cavityBtn">Cavity Active</button>
+            </div>
+        </div>
+        
+        <div id="mainView">
+            <div id="sequencerArea">
+                <div id="trackList"></div>
+                <button class="btn" id="addTrackBtn">+ Add Track</button>
+            </div>
+            
+            <div id="cavityViz">
+                <canvas id="cavityCanvas"></canvas>
+                <div id="touchPad">
+                    <div id="touchIndicator"></div>
+                    <div id="touchParams">
+                        <select class="param-select" id="xParam">
+                            <option value="apertureWidth">X: Aperture Width</option>
+                            <option value="couplingStrength">X: Coupling Strength</option>
+                            <option value="lowBandAmp">X: Low Band</option>
+                            <option value="midBandAmp">X: Mid Band</option>
+                            <option value="highBandAmp">X: High Band</option>
+                        </select>
+                        <select class="param-select" id="yParam">
+                            <option value="couplingStrength">Y: Coupling Strength</option>
+                            <option value="apertureWidth">Y: Aperture Width</option>
+                            <option value="lowBandAmp">Y: Low Band</option>
+                            <option value="midBandAmp">Y: Mid Band</option>
+                            <option value="highBandAmp">Y: High Band</option>
+                        </select>
+                    </div>
+                    <div id="energyBars">
+                        <div class="energy-bar">
+                            <div class="energy-fill" id="lowEnergy" style="background: #ff6b6b; width: 0%"></div>
+                            <div class="energy-label">LOW</div>
+                        </div>
+                        <div class="energy-bar">
+                            <div class="energy-fill" id="midEnergy" style="background: #ffd93d; width: 0%"></div>
+                            <div class="energy-label">MID</div>
+                        </div>
+                        <div class="energy-bar">
+                            <div class="energy-fill" id="highEnergy" style="background: #6bcf7f; width: 0%"></div>
+                            <div class="energy-label">HIGH</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // === SAMPLE LIBRARY ===
+        const SAMPLES = {
+            kick: { name: 'Kick', freq: 60, decay: 0.5, type: 'sine' },
+            snare: { name: 'Snare', freq: 200, decay: 0.2, type: 'noise' },
+            hihat: { name: 'Hi-Hat', freq: 8000, decay: 0.1, type: 'noise' },
+            clap: { name: 'Clap', freq: 1000, decay: 0.15, type: 'noise' },
+            bass: { name: 'Bass', freq: 55, decay: 0.3, type: 'sawtooth' },
+            lead: { name: 'Lead', freq: 440, decay: 0.4, type: 'square' },
+            pad: { name: 'Pad', freq: 220, decay: 1.0, type: 'triangle' }
+        };
+
+        // === CAVITY GEOMETRY ===
+        class CavityEngine {
+            constructor() {
+                this.R = 1.0;
+                this.alpha = 0.75;
+                this.w0 = 0.22;
+                this.bands = [
+                    { amp: 0.06, freq: 1, phase: 0 },
+                    { amp: 0.03, freq: 2, phase: 0 },
+                    { amp: 0.02, freq: 3, phase: 0 },
+                    { amp: 0.015, freq: 4, phase: 0 },
+                    { amp: 0.01, freq: 5, phase: 0 },
+                    { amp: 0.006, freq: 6, phase: 0 },
+                    { amp: 0.004, freq: 7, phase: 0 },
+                    { amp: 0.003, freq: 8, phase: 0 }
+                ];
+            }
+            
+            r(t) {
+                return this.R * (1 - this.alpha * Math.cos(t));
+            }
+            
+            spinePoint(t) {
+                const r = this.r(t);
+                return {
+                    x: r * Math.cos(t),
+                    y: -r * Math.sin(t)
+                };
+            }
+            
+            aperture(t, bandAmps) {
+                let w = this.w0;
+                for (let i = 0; i < this.bands.length; i++) {
+                    const band = this.bands[i];
+                    const amp = bandAmps ? bandAmps[i] : band.amp;
+                    w += amp * Math.sin(band.freq * t + band.phase);
+                }
+                return Math.max(w, 0.05);
+            }
+            
+            getVectors(t, dt = 0.01) {
+                const p1 = this.spinePoint(t - dt);
+                const p2 = this.spinePoint(t + dt);
+                const dx = p2.x - p1.x;
+                const dy = p2.y - p1.y;
+                const len = Math.sqrt(dx * dx + dy * dy);
+                
+                return {
+                    tangent: { x: dx / len, y: dy / len },
+                    normal: { x: -dy / len, y: dx / len }
+                };
+            }
+            
+            generateBoundary(samples = 360, bandAmps = null) {
+                const outer = [];
+                const inner = [];
+                
+                for (let i = 0; i < samples; i++) {
+                    const t = (i / samples) * 2 * Math.PI;
+                    const p = this.spinePoint(t);
+                    const w = this.aperture(t, bandAmps);
+                    const { normal } = this.getVectors(t);
+                    
+                    outer.push({
+                        x: p.x + (w / 2) * normal.x,
+                        y: p.y + (w / 2) * normal.y
+                    });
+                    
+                    inner.push({
+                        x: p.x - (w / 2) * normal.x,
+                        y: p.y - (w / 2) * normal.y
+                    });
+                }
+                
+                return { outer, inner };
+            }
+        }
+
+        // === AUDIO ENGINE WITH SEQUENCER ===
+        class AudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.masterGain = null;
+                this.analyser = null;
+                
+                // Cavity processing
+                this.cavityActive = true;
+                this.modes = [
+                    { freq: 110, omega: 1.0, zeta: 0.3, a: 0, v: 0, energy: 0, filter: null, gain: null },
+                    { freq: 220, omega: 2.0, zeta: 0.4, a: 0, v: 0, energy: 0, filter: null, gain: null },
+                    { freq: 440, omega: 4.0, zeta: 0.5, a: 0, v: 0, energy: 0, filter: null, gain: null }
+                ];
+                
+                this.coupling = [
+                    [0, 0.8, 0.1],
+                    [0.4, 0, 0.4],
+                    [0.1, 0.3, 0]
+                ];
+                
+                this.maxEnergy = 3.0;
+                this.currentEnergy = 0;
+                
+                this.inputGain = null;
+                this.bypassGain = null;
+            }
+            
+            async init() {
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.gain.value = 0.5;
+                this.masterGain.connect(this.ctx.destination);
+                
+                this.analyser = this.ctx.createAnalyser();
+                this.analyser.fftSize = 2048;
+                
+                // Create input/output routing
+                this.inputGain = this.ctx.createGain();
+                this.bypassGain = this.ctx.createGain();
+                
+                // Create cavity filters
+                this.modes[0].filter = this.ctx.createBiquadFilter();
+                this.modes[0].filter.type = 'lowpass';
+                this.modes[0].filter.frequency.value = 250;
+                this.modes[0].filter.Q.value = 1.0;
+                
+                this.modes[1].filter = this.ctx.createBiquadFilter();
+                this.modes[1].filter.type = 'bandpass';
+                this.modes[1].filter.frequency.value = 1000;
+                this.modes[1].filter.Q.value = 1.0;
+                
+                this.modes[2].filter = this.ctx.createBiquadFilter();
+                this.modes[2].filter.type = 'highpass';
+                this.modes[2].filter.frequency.value = 3000;
+                this.modes[2].filter.Q.value = 1.0;
+                
+                for (let mode of this.modes) {
+                    mode.gain = this.ctx.createGain();
+                    mode.gain.gain.value = 0;
+                    
+                    this.inputGain.connect(mode.filter);
+                    mode.filter.connect(mode.gain);
+                    mode.gain.connect(this.masterGain);
+                }
+                
+                // Bypass path
+                this.inputGain.connect(this.bypassGain);
+                this.bypassGain.connect(this.masterGain);
+                
+                // Analyser connection
+                this.inputGain.connect(this.analyser);
+                
+                this.setCavityActive(this.cavityActive);
+            }
+            
+            setCavityActive(active) {
+                this.cavityActive = active;
+                if (!this.bypassGain) return;
+                
+                if (active) {
+                    this.bypassGain.gain.value = 0;
+                } else {
+                    this.bypassGain.gain.value = 1;
+                    for (let mode of this.modes) {
+                        if (mode.gain) mode.gain.gain.value = 0;
+                    }
+                }
+            }
+            
+            getInputBandEnergies() {
+                if (!this.analyser) return [0, 0, 0];
+                
+                const dataArray = new Uint8Array(this.analyser.frequencyBinCount);
+                this.analyser.getByteFrequencyData(dataArray);
+                
+                const third = Math.floor(dataArray.length / 3);
+                const low = dataArray.slice(0, third).reduce((a, b) => a + b, 0) / third / 255;
+                const mid = dataArray.slice(third, third * 2).reduce((a, b) => a + b, 0) / third / 255;
+                const high = dataArray.slice(third * 2).reduce((a, b) => a + b, 0) / third / 255;
+                
+                return [low, mid, high];
+            }
+            
+            update(dt, touchInput = null) {
+                if (!this.cavityActive) return;
+                
+                const inputEnergies = this.getInputBandEnergies();
+                const forces = inputEnergies.map(e => e * 2.0);
+                
+                if (touchInput) {
+                    forces[0] *= touchInput.lowBandAmp;
+                    forces[1] *= touchInput.midBandAmp;
+                    forces[2] *= touchInput.highBandAmp;
+                }
+                
+                const accel = [];
+                for (let i = 0; i < this.modes.length; i++) {
+                    const mode = this.modes[i];
+                    let couplingForce = 0;
+                    
+                    for (let j = 0; j < this.modes.length; j++) {
+                        if (i !== j) {
+                            const strength = touchInput ? 
+                                touchInput.couplingStrength * this.coupling[i][j] : 
+                                this.coupling[i][j];
+                            couplingForce += strength * (this.modes[j].a - mode.a);
+                        }
+                    }
+                    
+                    const a_ddot = -2 * mode.zeta * mode.omega * mode.v 
+                                   - mode.omega * mode.omega * mode.a
+                                   + couplingForce
+                                   + forces[i];
+                    accel.push(a_ddot);
+                }
+                
+                for (let i = 0; i < this.modes.length; i++) {
+                    this.modes[i].v += accel[i] * dt;
+                    this.modes[i].a += this.modes[i].v * dt;
+                    this.modes[i].energy = 0.5 * (this.modes[i].v * this.modes[i].v + 
+                                                  this.modes[i].omega * this.modes[i].omega * 
+                                                  this.modes[i].a * this.modes[i].a);
+                }
+                
+                this.currentEnergy = this.modes.reduce((sum, m) => sum + m.energy, 0);
+                
+                if (this.currentEnergy > this.maxEnergy) {
+                    const scale = this.maxEnergy / this.currentEnergy;
+                    this.modes[2].a *= scale * 0.5;
+                    this.modes[1].a *= scale * 0.7;
+                    this.modes[0].a *= scale * 0.9;
+                    
+                    for (let mode of this.modes) {
+                        mode.energy = 0.5 * (mode.v * mode.v + 
+                                           mode.omega * mode.omega * 
+                                           mode.a * mode.a);
+                    }
+                    this.currentEnergy = this.modes.reduce((sum, m) => sum + m.energy, 0);
+                }
+                
+                for (let mode of this.modes) {
+                    const targetGain = Math.max(0, Math.min(1, Math.abs(mode.a) * 0.3));
+                    if (mode.gain) {
+                        mode.gain.gain.linearRampToValueAtTime(
+                            targetGain,
+                            this.ctx.currentTime + dt
+                        );
+                    }
+                    
+                    if (mode.filter) {
+                        const resonance = 1.0 + Math.abs(mode.a) * 4.0;
+                        mode.filter.Q.linearRampToValueAtTime(
+                            resonance,
+                            this.ctx.currentTime + dt
+                        );
+                    }
+                }
+            }
+            
+            getEnergies() {
+                return {
+                    low: this.modes[0].energy,
+                    mid: this.modes[1].energy,
+                    high: this.modes[2].energy,
+                    total: this.currentEnergy
+                };
+            }
+            
+            getBandAmplitudes() {
+                return this.modes.map(m => Math.abs(m.a));
+            }
+            
+            createSamplePlayer(sample, note = 60) {
+                if (!this.ctx) return null;
+                
+                const freq = 440 * Math.pow(2, (note - 69) / 12);
+                
+                if (sample.type === 'noise') {
+                    // Noise-based (snare, hihat, clap)
+                    const bufferSize = this.ctx.sampleRate * sample.decay;
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    
+                    for (let i = 0; i < bufferSize; i++) {
+                        const t = i / this.ctx.sampleRate;
+                        const env = Math.exp(-t / sample.decay);
+                        data[i] = (Math.random() * 2 - 1) * env;
+                    }
+                    
+                    const source = this.ctx.createBufferSource();
+                    source.buffer = buffer;
+                    
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.value = sample.freq;
+                    filter.Q.value = 1.0;
+                    
+                    source.connect(filter);
+                    filter.connect(this.inputGain);
+                    
+                    return source;
+                } else {
+                    // Oscillator-based (kick, bass, lead, pad)
+                    const osc = this.ctx.createOscillator();
+                    osc.type = sample.type;
+                    osc.frequency.value = sample.freq || freq;
+                    
+                    const gain = this.ctx.createGain();
+                    gain.gain.value = 0.5;
+                    gain.gain.setValueAtTime(0.5, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + sample.decay);
+                    
+                    osc.connect(gain);
+                    gain.connect(this.inputGain);
+                    
+                    osc.start(this.ctx.currentTime);
+                    osc.stop(this.ctx.currentTime + sample.decay);
+                    
+                    return osc;
+                }
+            }
+        }
+
+        // === SEQUENCER ===
+        class Sequencer {
+            constructor(audioEngine) {
+                this.audio = audioEngine;
+                this.bpm = 120;
+                this.loopBars = 4;
+                this.isPlaying = false;
+                this.currentStep = 0;
+                this.tracks = [];
+                this.nextStepTime = 0;
+                this.scheduleAheadTime = 0.1;
+                this.lookahead = 25.0;
+                this.timerID = null;
+            }
+            
+            get stepsPerBar() { return 16; }
+            get totalSteps() { return this.loopBars * this.stepsPerBar; }
+            get stepDuration() { return 60 / this.bpm / 4; }
+            
+            addTrack(name, sampleKey, type = 'step') {
+                const track = {
+                    id: Date.now() + Math.random(),
+                    name,
+                    sampleKey,
+                    type,
+                    muted: false,
+                    soloed: false,
+                    steps: new Array(this.totalSteps).fill(false),
+                    notes: [] // For melodic tracks
+                };
+                this.tracks.push(track);
+                return track;
+            }
+            
+            removeTrack(trackId) {
+                this.tracks = this.tracks.filter(t => t.id !== trackId);
+            }
+            
+            toggleStep(trackId, step) {
+                const track = this.tracks.find(t => t.id === trackId);
+                if (track) {
+                    track.steps[step] = !track.steps[step];
+                }
+            }
+            
+            play() {
+                if (this.isPlaying) return;
+                
+                this.isPlaying = true;
+                this.currentStep = 0;
+                this.nextStepTime = this.audio.ctx.currentTime;
+                this.scheduler();
+            }
+            
+            stop() {
+                this.isPlaying = false;
+                this.currentStep = 0;
+                if (this.timerID) {
+                    clearTimeout(this.timerID);
+                }
+            }
+            
+            scheduler() {
+                while (this.nextStepTime < this.audio.ctx.currentTime + this.scheduleAheadTime) {
+                    this.scheduleStep(this.currentStep, this.nextStepTime);
+                    this.nextStepTime += this.stepDuration;
+                    this.currentStep = (this.currentStep + 1) % this.totalSteps;
+                }
+                
+                if (this.isPlaying) {
+                    this.timerID = setTimeout(() => this.scheduler(), this.lookahead);
+                }
+            }
+            
+            scheduleStep(step, time) {
+                // Check if any track is soloed
+                const hasSolo = this.tracks.some(t => t.soloed);
+                
+                for (let track of this.tracks) {
+                    if (track.muted) continue;
+                    if (hasSolo && !track.soloed) continue;
+                    
+                    if (track.steps[step]) {
+                        const sample = SAMPLES[track.sampleKey];
+                        if (sample) {
+                            const player = this.audio.createSamplePlayer(sample);
+                            if (player) {
+                                player.start(time);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // === VISUALIZER ===
+        class Visualizer {
+            constructor(canvas, cavity) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.cavity = cavity;
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+            }
+            
+            resize() {
+                const rect = this.canvas.parentElement.getBoundingClientRect();
+                this.canvas.width = rect.width;
+                this.canvas.height = rect.height;
+                this.centerX = this.canvas.width / 2;
+                this.centerY = this.canvas.height / 2;
+                this.scale = Math.min(this.canvas.width, this.canvas.height) * 0.3;
+            }
+            
+            draw(energies, bandAmps) {
+                const { width, height } = this.canvas;
+                this.ctx.clearRect(0, 0, width, height);
+                
+                const grad = this.ctx.createRadialGradient(
+                    this.centerX, this.centerY, 0,
+                    this.centerX, this.centerY, this.scale * 2
+                );
+                grad.addColorStop(0, 'rgba(26, 26, 46, 0.3)');
+                grad.addColorStop(1, 'rgba(10, 10, 10, 1)');
+                this.ctx.fillStyle = grad;
+                this.ctx.fillRect(0, 0, width, height);
+                
+                const boundary = this.cavity.generateBoundary(360, bandAmps);
+                
+                this.ctx.save();
+                this.ctx.translate(this.centerX, this.centerY);
+                this.ctx.scale(this.scale, this.scale);
+                
+                this.ctx.beginPath();
+                boundary.outer.forEach((p, i) => {
+                    if (i === 0) this.ctx.moveTo(p.x, p.y);
+                    else this.ctx.lineTo(p.x, p.y);
+                });
+                this.ctx.closePath();
+                
+                boundary.inner.reverse().forEach(p => {
+                    this.ctx.lineTo(p.x, p.y);
+                });
+                
+                const totalEnergy = energies.total / 3.0;
+                const hue = 200 + totalEnergy * 60;
+                const sat = 50 + totalEnergy * 30;
+                const light = 30 + totalEnergy * 20;
+                this.ctx.fillStyle = `hsl(${hue}, ${sat}%, ${light}%)`;
+                this.ctx.fill();
+                
+                this.ctx.strokeStyle = '#4a9eff';
+                this.ctx.lineWidth = 0.01;
+                this.ctx.stroke();
+                
+                this.ctx.restore();
+            }
+        }
+
+        // === TOUCH CONTROLLER ===
+        class TouchController {
+            constructor(element) {
+                this.element = element;
+                this.isActive = false;
+                this.x = 0.5;
+                this.y = 0.5;
+                
+                this.xParam = 'apertureWidth';
+                this.yParam = 'couplingStrength';
+                
+                this.mappings = {
+                    apertureWidth: { min: 0.5, max: 2.0, default: 1.0 },
+                    couplingStrength: { min: 0.1, max: 2.0, default: 1.0 },
+                    lowBandAmp: { min: 0.2, max: 2.0, default: 1.0 },
+                    midBandAmp: { min: 0.2, max: 2.0, default: 1.0 },
+                    highBandAmp: { min: 0.2, max: 2.0, default: 1.0 }
+                };
+                
+                this.setupEvents();
+            }
+            
+            setupEvents() {
+                const updateTouch = (e) => {
+                    e.preventDefault();
+                    const touch = e.touches ? e.touches[0] : e;
+                    const rect = this.element.getBoundingClientRect();
+                    
+                    this.x = (touch.clientX - rect.left) / rect.width;
+                    this.y = 1 - ((touch.clientY - rect.top) / rect.height);
+                    
+                    this.x = Math.max(0, Math.min(1, this.x));
+                    this.y = Math.max(0, Math.min(1, this.y));
+                    
+                    return { x: touch.clientX - rect.left, y: touch.clientY - rect.top };
+                };
+                
+                this.element.addEventListener('touchstart', (e) => {
+                    this.isActive = true;
+                    const pos = updateTouch(e);
+                    this.showIndicator(pos.x, pos.y);
+                });
+                
+                this.element.addEventListener('touchmove', (e) => {
+                    if (this.isActive) {
+                        const pos = updateTouch(e);
+                        this.showIndicator(pos.x, pos.y);
+                    }
+                });
+                
+                this.element.addEventListener('touchend', () => {
+                    this.isActive = false;
+                    this.hideIndicator();
+                });
+                
+                this.element.addEventListener('mousedown', (e) => {
+                    this.isActive = true;
+                    const pos = updateTouch(e);
+                    this.showIndicator(pos.x, pos.y);
+                });
+                
+                this.element.addEventListener('mousemove', (e) => {
+                    if (this.isActive) {
+                        const pos = updateTouch(e);
+                        this.showIndicator(pos.x, pos.y);
+                    }
+                });
+                
+                this.element.addEventListener('mouseup', () => {
+                    this.isActive = false;
+                    this.hideIndicator();
+                });
+                
+                this.element.addEventListener('mouseleave', () => {
+                    if (this.isActive) {
+                        this.isActive = false;
+                        this.hideIndicator();
+                    }
+                });
+            }
+            
+            showIndicator(x, y) {
+                const indicator = document.getElementById('touchIndicator');
+                indicator.style.left = x + 'px';
+                indicator.style.top = y + 'px';
+                indicator.classList.add('active');
+            }
+            
+            hideIndicator() {
+                const indicator = document.getElementById('touchIndicator');
+                indicator.classList.remove('active');
+            }
+            
+            mapValue(normalized, param) {
+                const mapping = this.mappings[param];
+                return mapping.min + normalized * (mapping.max - mapping.min);
+            }
+            
+            getValues() {
+                const values = {};
+                for (let param in this.mappings) {
+                    values[param] = this.mappings[param].default;
+                }
+                values[this.xParam] = this.mapValue(this.x, this.xParam);
+                values[this.yParam] = this.mapValue(this.y, this.yParam);
+                return values;
+            }
+        }
+
+        // === UI MANAGER ===
+        class UIManager {
+            constructor(sequencer) {
+                this.sequencer = sequencer;
+                this.trackList = document.getElementById('trackList');
+                this.setupEventListeners();
+            }
+            
+            setupEventListeners() {
+                document.getElementById('playBtn').addEventListener('click', () => {
+                    this.sequencer.play();
+                    document.getElementById('playBtn').textContent = '⏸';
+                });
+                
+                document.getElementById('stopBtn').addEventListener('click', () => {
+                    this.sequencer.stop();
+                    document.getElementById('playBtn').textContent = '▶';
+                    this.clearPlayheads();
+                });
+                
+                document.getElementById('bpmInput').addEventListener('change', (e) => {
+                    this.sequencer.bpm = parseInt(e.target.value);
+                });
+                
+                document.getElementById('loopBars').addEventListener('change', (e) => {
+                    const oldBars = this.sequencer.loopBars;
+                    this.sequencer.loopBars = parseInt(e.target.value);
+                    
+                    // Resize all track step arrays
+                    for (let track of this.sequencer.tracks) {
+                        const newSteps = new Array(this.sequencer.totalSteps).fill(false);
+                        for (let i = 0; i < Math.min(track.steps.length, newSteps.length); i++) {
+                            newSteps[i] = track.steps[i];
+                        }
+                        track.steps = newSteps;
+                    }
+                    
+                    this.renderTracks();
+                });
+                
+                document.getElementById('cavityBtn').addEventListener('click', (e) => {
+                    const active = e.target.classList.toggle('active');
+                    this.sequencer.audio.setCavityActive(active);
+                });
+                
+                document.getElementById('addTrackBtn').addEventListener('click', () => {
+                    this.showAddTrackDialog();
+                });
+            }
+            
+            showAddTrackDialog() {
+                const sampleKeys = Object.keys(SAMPLES);
+                const sampleKey = sampleKeys[this.sequencer.tracks.length % sampleKeys.length];
+                const sample = SAMPLES[sampleKey];
+                
+                const track = this.sequencer.addTrack(sample.name, sampleKey);
+                this.renderTracks();
+            }
+            
+            renderTracks() {
+                this.trackList.innerHTML = '';
+                
+                for (let track of this.sequencer.tracks) {
+                    const trackEl = this.createTrackElement(track);
+                    this.trackList.appendChild(trackEl);
+                }
+            }
+            
+            createTrackElement(track) {
+                const div = document.createElement('div');
+                div.className = 'track';
+                div.innerHTML = `
+                    <div class="track-header">
+                        <select class="sample-selector" data-track-id="${track.id}">
+                            ${Object.entries(SAMPLES).map(([key, sample]) => `
+                                <option value="${key}" ${key === track.sampleKey ? 'selected' : ''}>
+                                    ${sample.name}
+                                </option>
+                            `).join('')}
+                        </select>
+                        <span class="track-name">${track.name}</span>
+                        <button class="track-mute ${track.muted ? 'active' : ''}" data-track-id="${track.id}">M</button>
+                        <button class="track-solo ${track.soloed ? 'active' : ''}" data-track-id="${track.id}">S</button>
+                    </div>
+                    <div class="track-content">
+                        <div class="sequencer-grid" style="grid-template-columns: repeat(${this.sequencer.totalSteps}, 1fr);" data-track-id="${track.id}">
+                            ${track.steps.map((active, i) => `
+                                <div class="step ${active ? 'active' : ''} ${i % 16 === 0 ? 'beat-1' : ''}" 
+                                     data-track-id="${track.id}" 
+                                     data-step="${i}">
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+                
+                // Event listeners
+                div.querySelector('.sample-selector').addEventListener('change', (e) => {
+                    track.sampleKey = e.target.value;
+                    track.name = SAMPLES[e.target.value].name;
+                    div.querySelector('.track-name').textContent = track.name;
+                });
+                
+                div.querySelector('.track-mute').addEventListener('click', () => {
+                    track.muted = !track.muted;
+                    div.querySelector('.track-mute').classList.toggle('active', track.muted);
+                });
+                
+                div.querySelector('.track-solo').addEventListener('click', () => {
+                    track.soloed = !track.soloed;
+                    div.querySelector('.track-solo').classList.toggle('active', track.soloed);
+                });
+                
+                div.querySelectorAll('.step').forEach(step => {
+                    step.addEventListener('click', () => {
+                        const stepIndex = parseInt(step.dataset.step);
+                        this.sequencer.toggleStep(track.id, stepIndex);
+                        step.classList.toggle('active');
+                    });
+                });
+                
+                return div;
+            }
+            
+            updatePlayhead(step) {
+                document.querySelectorAll('.step.playing').forEach(el => {
+                    el.classList.remove('playing');
+                });
+                
+                document.querySelectorAll(`.step[data-step="${step}"]`).forEach(el => {
+                    el.classList.add('playing');
+                });
+            }
+            
+            clearPlayheads() {
+                document.querySelectorAll('.step.playing').forEach(el => {
+                    el.classList.remove('playing');
+                });
+            }
+        }
+
+        // === INIT ===
+        const cavity = new CavityEngine();
+        const audio = new AudioEngine();
+        const sequencer = new Sequencer(audio);
+        const ui = new UIManager(sequencer);
+        
+        const canvas = document.getElementById('cavityCanvas');
+        const viz = new Visualizer(canvas, cavity);
+        
+        const touchPad = document.getElementById('touchPad');
+        const touch = new TouchController(touchPad);
+        
+        document.getElementById('xParam').addEventListener('change', (e) => {
+            touch.xParam = e.target.value;
+        });
+        
+        document.getElementById('yParam').addEventListener('change', (e) => {
+            touch.yParam = e.target.value;
+        });
+        
+        // Initialize audio
+        let audioStarted = false;
+        document.addEventListener('click', async () => {
+            if (!audioStarted) {
+                await audio.init();
+                audioStarted = true;
+            }
+        }, { once: true });
+        
+        // Add default tracks
+        sequencer.addTrack('Kick', 'kick');
+        sequencer.addTrack('Snare', 'snare');
+        sequencer.addTrack('Hi-Hat', 'hihat');
+        ui.renderTracks();
+        
+        // Animation loop
+        let lastTime = performance.now();
+        let lastStep = -1;
+        
+        function animate(currentTime) {
+            const dt = Math.min((currentTime - lastTime) / 1000, 0.1);
+            lastTime = currentTime;
+            
+            const touchInput = touch.isActive ? touch.getValues() : null;
+            audio.update(dt, touchInput);
+            
+            const energies = audio.getEnergies();
+            const bandAmps = audio.getBandAmplitudes();
+            
+            const vizAmps = [
+                cavity.bands[0].amp * bandAmps[0] * (touchInput?.apertureWidth || 1),
+                cavity.bands[1].amp * bandAmps[0] * (touchInput?.apertureWidth || 1),
+                cavity.bands[2].amp * bandAmps[1] * (touchInput?.apertureWidth || 1),
+                cavity.bands[3].amp * bandAmps[1] * (touchInput?.apertureWidth || 1),
+                cavity.bands[4].amp * bandAmps[1] * (touchInput?.apertureWidth || 1),
+                cavity.bands[5].amp * bandAmps[2] * (touchInput?.apertureWidth || 1),
+                cavity.bands[6].amp * bandAmps[2] * (touchInput?.apertureWidth || 1),
+                cavity.bands[7].amp * bandAmps[2] * (touchInput?.apertureWidth || 1)
+            ];
+            
+            viz.draw(energies, vizAmps);
+            
+            const normalize = (e) => Math.min(100, (e / 1.0) * 100);
+            document.getElementById('lowEnergy').style.width = normalize(energies.low) + '%';
+            document.getElementById('midEnergy').style.width = normalize(energies.mid) + '%';
+            document.getElementById('highEnergy').style.width = normalize(energies.high) + '%';
+            
+            // Update playhead
+            if (sequencer.isPlaying && sequencer.currentStep !== lastStep) {
+                ui.updatePlayhead(sequencer.currentStep);
+                lastStep = sequencer.currentStep;
+            }
+            
+            requestAnimationFrame(animate);
+        }
+        
+        animate(performance.now());
+    </script>
+</body>
+</html>

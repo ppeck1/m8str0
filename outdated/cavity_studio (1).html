@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cavity Studio - Visual Audio Production</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0a0a0a;
+            color: #e0e0e0;
+            overflow: hidden;
+        }
+        
+        #app {
+            display: grid;
+            grid-template-rows: 40px 1fr 200px;
+            height: 100vh;
+        }
+        
+        /* Top Bar */
+        #topBar {
+            background: linear-gradient(135deg, #1a1a2e 0%, #12131a 100%);
+            border-bottom: 2px solid #2a2a4a;
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            gap: 12px;
+        }
+        
+        .logo {
+            font-size: 16px;
+            font-weight: 700;
+            background: linear-gradient(90deg, #4a9eff, #6bcf7f);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .transport {
+            display: flex;
+            gap: 4px;
+            margin-left: auto;
+        }
+        
+        .transport-btn {
+            width: 32px;
+            height: 32px;
+            background: #1a1a2e;
+            border: 1px solid #3a4a6a;
+            border-radius: 4px;
+            color: #e0e0e0;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .transport-btn:hover {
+            background: #2a2a3e;
+        }
+        
+        .transport-btn.playing {
+            background: #4a9eff;
+            color: #000;
+        }
+        
+        .bpm-control {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #1a1a2e;
+            padding: 6px 12px;
+            border-radius: 4px;
+            border: 1px solid #3a4a6a;
+        }
+        
+        .bpm-control input {
+            width: 45px;
+            background: transparent;
+            border: none;
+            color: #4a9eff;
+            font-weight: 600;
+        }
+        
+        /* Main Content */
+        #mainContent {
+            display: grid;
+            grid-template-columns: 250px 1fr 300px;
+            overflow: hidden;
+        }
+        
+        /* Left Panel - Track List */
+        #leftPanel {
+            background: #0f0f1a;
+            border-right: 2px solid #2a2a4a;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .panel-header {
+            padding: 12px;
+            background: #12131a;
+            border-bottom: 1px solid #2a2a3a;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #8a8a9a;
+        }
+        
+        #trackList {
+            flex: 1;
+            overflow-y: auto;
+        }
+        
+        .track-item {
+            padding: 12px;
+            border-bottom: 1px solid #1a1a2a;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .track-item:hover {
+            background: #1a1a2e;
+        }
+        
+        .track-item.selected {
+            background: #2a3a5a;
+            border-left: 3px solid #4a9eff;
+        }
+        
+        .track-name {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .track-meta {
+            font-size: 10px;
+            color: #6a6a7a;
+        }
+        
+        .track-controls {
+            display: flex;
+            gap: 4px;
+            margin-top: 6px;
+        }
+        
+        .track-btn {
+            padding: 3px 8px;
+            font-size: 9px;
+            background: #1a1a2e;
+            border: 1px solid #2a2a3a;
+            border-radius: 3px;
+            color: #8a8a9a;
+            cursor: pointer;
+        }
+        
+        .track-btn.active {
+            background: #ff6b6b;
+            color: #fff;
+        }
+        
+        .add-track-btn {
+            margin: 12px;
+            padding: 10px;
+            background: #2a3a5a;
+            border: 1px solid #4a6a8a;
+            border-radius: 6px;
+            color: #e0e0e0;
+            cursor: pointer;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .add-track-btn:hover {
+            background: #3a4a6a;
+        }
+        
+        /* Center Panel - Main View */
+        #centerPanel {
+            display: flex;
+            flex-direction: column;
+            background: #0a0a0a;
+        }
+        
+        #viewTabs {
+            display: flex;
+            background: #12131a;
+            border-bottom: 1px solid #2a2a3a;
+        }
+        
+        .view-tab {
+            padding: 10px 20px;
+            font-size: 12px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        
+        .view-tab:hover {
+            background: #1a1a2e;
+        }
+        
+        .view-tab.active {
+            background: #1a1a2e;
+            border-bottom-color: #4a9eff;
+            color: #4a9eff;
+        }
+        
+        .view-content {
+            flex: 1;
+            overflow: auto;
+            display: none;
+        }
+        
+        .view-content.active {
+            display: block;
+        }
+        
+        /* Timeline View */
+        #timelineView {
+            padding: 20px;
+        }
+        
+        .timeline-track {
+            margin-bottom: 12px;
+            background: #12131a;
+            border-radius: 6px;
+            padding: 12px;
+        }
+        
+        .timeline-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .timeline-grid {
+            display: grid;
+            grid-template-columns: repeat(64, 1fr);
+            gap: 2px;
+            height: 60px;
+            background: #0a0a0a;
+            padding: 4px;
+            border-radius: 4px;
+        }
+        
+        .timeline-step {
+            background: #1a1a2e;
+            border: 1px solid #2a2a3a;
+            border-radius: 2px;
+            cursor: pointer;
+        }
+        
+        .timeline-step.active {
+            background: #4a9eff;
+        }
+        
+        .timeline-step.playing {
+            box-shadow: 0 0 8px #4a9eff;
+        }
+        
+        /* Node View */
+        #nodeView {
+            position: relative;
+            background: 
+                linear-gradient(90deg, #1a1a2a 1px, transparent 1px),
+                linear-gradient(0deg, #1a1a2a 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        
+        .node {
+            position: absolute;
+            background: #12131a;
+            border: 2px solid #3a4a6a;
+            border-radius: 8px;
+            padding: 12px;
+            min-width: 150px;
+            cursor: move;
+        }
+        
+        .node.selected {
+            border-color: #4a9eff;
+            box-shadow: 0 0 20px rgba(74, 158, 255, 0.3);
+        }
+        
+        .node-header {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #d0d0e0;
+        }
+        
+        .node-ports {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+        }
+        
+        .node-port {
+            width: 12px;
+            height: 12px;
+            background: #2a3a5a;
+            border: 2px solid #4a6a8a;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        
+        .node-port:hover {
+            background: #4a9eff;
+        }
+        
+        .node-connection {
+            position: absolute;
+            pointer-events: none;
+        }
+        
+        /* Visual View */
+        #visualView {
+            background: #000;
+        }
+        
+        #visualCanvas {
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* Right Panel - Inspector */
+        #rightPanel {
+            background: #0f0f1a;
+            border-left: 2px solid #2a2a4a;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+        
+        .inspector-section {
+            border-bottom: 1px solid #2a2a3a;
+        }
+        
+        .inspector-title {
+            padding: 12px;
+            background: #12131a;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #8a8a9a;
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .inspector-content {
+            padding: 12px;
+        }
+        
+        .plugin-slot {
+            background: #12131a;
+            border: 1px solid #2a2a3a;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 8px;
+        }
+        
+        .plugin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .plugin-name {
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .plugin-bypass {
+            padding: 3px 8px;
+            font-size: 9px;
+            background: #2a3a5a;
+            border: none;
+            border-radius: 3px;
+            color: #e0e0e0;
+            cursor: pointer;
+        }
+        
+        .plugin-bypass.active {
+            background: #ff6b6b;
+        }
+        
+        .param-control {
+            margin-bottom: 12px;
+        }
+        
+        .param-label {
+            font-size: 10px;
+            color: #8a8a9a;
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .param-value {
+            color: #4a9eff;
+            font-weight: 600;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            background: #1a1a2e;
+            border-radius: 2px;
+            outline: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            background: #4a9eff;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        
+        .add-plugin-btn {
+            width: 100%;
+            padding: 8px;
+            background: #2a3a5a;
+            border: 1px dashed #4a6a8a;
+            border-radius: 6px;
+            color: #8a8a9a;
+            cursor: pointer;
+            text-align: center;
+            font-size: 11px;
+        }
+        
+        .add-plugin-btn:hover {
+            background: #3a4a6a;
+            border-style: solid;
+        }
+        
+        /* Bottom Panel - Plugin Browser */
+        #bottomPanel {
+            background: #12131a;
+            border-top: 2px solid #2a2a4a;
+            overflow-y: auto;
+        }
+        
+        #pluginBrowser {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 8px;
+            padding: 12px;
+        }
+        
+        .plugin-card {
+            background: #1a1a2e;
+            border: 1px solid #2a2a3a;
+            border-radius: 6px;
+            padding: 12px;
+            cursor: grab;
+            transition: all 0.2s;
+        }
+        
+        .plugin-card:hover {
+            background: #2a2a3e;
+            border-color: #4a6a8a;
+            transform: translateY(-2px);
+        }
+        
+        .plugin-card:active {
+            cursor: grabbing;
+        }
+        
+        .plugin-icon {
+            width: 100%;
+            height: 60px;
+            background: linear-gradient(135deg, #2a3a5a, #1a2a4a);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        
+        .plugin-card-name {
+            font-size: 11px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+        
+        .plugin-card-type {
+            font-size: 9px;
+            color: #6a6a7a;
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: #12131a;
+            border: 2px solid #4a6a8a;
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 400px;
+            width: 90%;
+        }
+        
+        .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        
+        .modal-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .modal-item {
+            padding: 12px;
+            background: #1a1a2e;
+            border: 1px solid #2a2a3a;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .modal-item:hover {
+            background: #2a2a3e;
+            border-color: #4a6a8a;
+        }
+        
+        @media (max-width: 1200px) {
+            #mainContent {
+                grid-template-columns: 200px 1fr 250px;
+            }
+        }
+        
+        @media (max-width: 900px) {
+            #mainContent {
+                grid-template-columns: 1fr;
+            }
+            
+            #leftPanel, #rightPanel {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div id="topBar">
+            <div class="logo">CAVITY STUDIO</div>
+            
+            <div class="transport">
+                <button class="transport-btn" id="playBtn">▶</button>
+                <button class="transport-btn" id="stopBtn">⏹</button>
+                <button class="transport-btn" id="recordBtn">⏺</button>
+            </div>
+            
+            <div class="bpm-control">
+                <span style="font-size: 10px; color: #8a8a9a;">BPM</span>
+                <input type="number" id="bpmInput" value="120" min="40" max="240">
+            </div>
+        </div>
+        
+        <div id="mainContent">
+            <div id="leftPanel">
+                <div class="panel-header">Tracks</div>
+                <div id="trackList"></div>
+                <button class="add-track-btn" id="addTrackBtn">+ Add Track</button>
+            </div>
+            
+            <div id="centerPanel">
+                <div id="viewTabs">
+                    <div class="view-tab active" data-view="timeline">Timeline</div>
+                    <div class="view-tab" data-view="node">Nodes</div>
+                    <div class="view-tab" data-view="visual">Visual Output</div>
+                </div>
+                
+                <div class="view-content active" id="timelineView"></div>
+                
+                <div class="view-content" id="nodeView">
+                    <canvas id="nodeCanvas"></canvas>
+                </div>
+                
+                <div class="view-content" id="visualView">
+                    <canvas id="visualCanvas"></canvas>
+                </div>
+            </div>
+            
+            <div id="rightPanel">
+                <div class="inspector-section">
+                    <div class="inspector-title">Track Inspector</div>
+                    <div class="inspector-content" id="trackInspector">
+                        <p style="font-size: 11px; color: #6a6a7a;">Select a track to view properties</p>
+                    </div>
+                </div>
+                
+                <div class="inspector-section">
+                    <div class="inspector-title">Plugin Chain</div>
+                    <div class="inspector-content" id="pluginChain">
+                        <button class="add-plugin-btn" id="addPluginBtn">+ Add Plugin</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="bottomPanel">
+            <div id="pluginBrowser"></div>
+        </div>
+    </div>
+    
+    <div class="modal" id="pluginModal">
+        <div class="modal-content">
+            <div class="modal-title">Add Plugin</div>
+            <div class="modal-list" id="pluginModalList"></div>
+        </div>
+    </div>
+
+    <script>
+        // === PLUGIN LIBRARY ===
+        const PLUGIN_LIBRARY = {
+            // Audio Plugins
+            cavity: {
+                name: 'Cavity Resonator',
+                type: 'audio',
+                icon: '〰️',
+                params: {
+                    aperture: { name: 'Aperture Width', min: 0.5, max: 2.0, default: 1.0 },
+                    coupling: { name: 'Coupling Strength', min: 0.1, max: 2.0, default: 1.0 },
+                    lowBand: { name: 'Low Band', min: 0, max: 2.0, default: 1.0 },
+                    midBand: { name: 'Mid Band', min: 0, max: 2.0, default: 1.0 },
+                    highBand: { name: 'High Band', min: 0, max: 2.0, default: 1.0 }
+                }
+            },
+            reverb: {
+                name: 'Reverb',
+                type: 'audio',
+                icon: '🌊',
+                params: {
+                    size: { name: 'Room Size', min: 0, max: 1, default: 0.5 },
+                    decay: { name: 'Decay Time', min: 0, max: 1, default: 0.5 },
+                    mix: { name: 'Wet/Dry', min: 0, max: 1, default: 0.3 }
+                }
+            },
+            delay: {
+                name: 'Delay',
+                type: 'audio',
+                icon: '🔁',
+                params: {
+                    time: { name: 'Delay Time', min: 0, max: 2, default: 0.5 },
+                    feedback: { name: 'Feedback', min: 0, max: 0.9, default: 0.4 },
+                    mix: { name: 'Wet/Dry', min: 0, max: 1, default: 0.3 }
+                }
+            },
+            filter: {
+                name: 'Filter',
+                type: 'audio',
+                icon: '🎚️',
+                params: {
+                    cutoff: { name: 'Cutoff Freq', min: 20, max: 20000, default: 1000 },
+                    resonance: { name: 'Resonance', min: 0.1, max: 20, default: 1 },
+                    type: { name: 'Type', min: 0, max: 3, default: 0 } // lowpass, highpass, bandpass, notch
+                }
+            },
+            distortion: {
+                name: 'Distortion',
+                type: 'audio',
+                icon: '⚡',
+                params: {
+                    drive: { name: 'Drive', min: 1, max: 50, default: 5 },
+                    tone: { name: 'Tone', min: 0, max: 1, default: 0.5 },
+                    mix: { name: 'Wet/Dry', min: 0, max: 1, default: 0.7 }
+                }
+            },
+            
+            // Visual Plugins
+            waveform: {
+                name: 'Waveform',
+                type: 'visual',
+                icon: '📊',
+                params: {
+                    scale: { name: 'Scale', min: 0.1, max: 3, default: 1 },
+                    color: { name: 'Color Hue', min: 0, max: 360, default: 200 },
+                    thickness: { name: 'Line Width', min: 1, max: 10, default: 2 }
+                }
+            },
+            spectrum: {
+                name: 'Spectrum Analyzer',
+                type: 'visual',
+                icon: '📈',
+                params: {
+                    smoothing: { name: 'Smoothing', min: 0, max: 1, default: 0.8 },
+                    scale: { name: 'Scale', min: 0.1, max: 2, default: 1 },
+                    colorMode: { name: 'Color Mode', min: 0, max: 2, default: 0 }
+                }
+            },
+            particles: {
+                name: 'Particle System',
+                type: 'visual',
+                icon: '✨',
+                params: {
+                    count: { name: 'Particle Count', min: 10, max: 500, default: 100 },
+                    speed: { name: 'Speed', min: 0.1, max: 5, default: 1 },
+                    size: { name: 'Size', min: 1, max: 20, default: 5 }
+                }
+            },
+            cavityViz: {
+                name: 'Cavity Visualizer',
+                type: 'visual',
+                icon: '〰️',
+                params: {
+                    scale: { name: 'Scale', min: 0.5, max: 2, default: 1 },
+                    detail: { name: 'Detail Level', min: 60, max: 720, default: 360 },
+                    glow: { name: 'Glow Amount', min: 0, max: 1, default: 0.5 }
+                }
+            },
+            tunnel: {
+                name: '3D Tunnel',
+                type: 'visual',
+                icon: '🌀',
+                params: {
+                    speed: { name: 'Speed', min: 0.1, max: 5, default: 1 },
+                    complexity: { name: 'Complexity', min: 3, max: 12, default: 6 },
+                    color: { name: 'Base Color', min: 0, max: 360, default: 180 }
+                }
+            }
+        };
+
+        // === DATA STRUCTURES ===
+        class Track {
+            constructor(id, name, type = 'audio') {
+                this.id = id;
+                this.name = name;
+                this.type = type;
+                this.muted = false;
+                this.solo = false;
+                this.volume = 1.0;
+                this.plugins = [];
+                this.pattern = new Array(64).fill(false);
+                this.color = this.randomColor();
+            }
+            
+            randomColor() {
+                const hues = [200, 270, 330, 30, 120, 180];
+                return `hsl(${hues[Math.floor(Math.random() * hues.length)]}, 60%, 50%)`;
+            }
+            
+            addPlugin(pluginType) {
+                const plugin = {
+                    id: Date.now() + Math.random(),
+                    type: pluginType,
+                    bypassed: false,
+                    params: {}
+                };
+                
+                // Initialize params with defaults
+                const template = PLUGIN_LIBRARY[pluginType];
+                if (template) {
+                    for (let [key, param] of Object.entries(template.params)) {
+                        plugin.params[key] = param.default;
+                    }
+                }
+                
+                this.plugins.push(plugin);
+                return plugin;
+            }
+        }
+
+        class Project {
+            constructor() {
+                this.tracks = [];
+                this.bpm = 120;
+                this.isPlaying = false;
+                this.currentStep = 0;
+                this.selectedTrack = null;
+                this.audioContext = null;
+            }
+            
+            addTrack(name, type = 'audio') {
+                const track = new Track(Date.now() + Math.random(), name, type);
+                this.tracks.push(track);
+                if (!this.selectedTrack) {
+                    this.selectedTrack = track;
+                }
+                return track;
+            }
+            
+            removeTrack(trackId) {
+                this.tracks = this.tracks.filter(t => t.id !== trackId);
+                if (this.selectedTrack && this.selectedTrack.id === trackId) {
+                    this.selectedTrack = this.tracks[0] || null;
+                }
+            }
+            
+            selectTrack(trackId) {
+                this.selectedTrack = this.tracks.find(t => t.id === trackId);
+            }
+        }
+
+        // === AUDIO ENGINE ===
+        class AudioEngine {
+            constructor(project) {
+                this.project = project;
+                this.ctx = null;
+                this.analyser = null;
+                this.masterGain = null;
+            }
+            
+            async init() {
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.gain.value = 0.5;
+                this.masterGain.connect(this.ctx.destination);
+                
+                this.analyser = this.ctx.createAnalyser();
+                this.analyser.fftSize = 2048;
+                this.analyser.connect(this.masterGain);
+            }
+            
+            createSamplePlayer(freq = 440, duration = 0.3) {
+                const osc = this.ctx.createOscillator();
+                osc.frequency.value = freq;
+                osc.type = 'sine';
+                
+                const gain = this.ctx.createGain();
+                gain.gain.value = 0.3;
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+                
+                osc.connect(gain);
+                gain.connect(this.analyser);
+                
+                return osc;
+            }
+            
+            getFrequencyData() {
+                if (!this.analyser) return new Uint8Array(0);
+                const data = new Uint8Array(this.analyser.frequencyBinCount);
+                this.analyser.getByteFrequencyData(data);
+                return data;
+            }
+            
+            getWaveformData() {
+                if (!this.analyser) return new Uint8Array(0);
+                const data = new Uint8Array(this.analyser.frequencyBinCount);
+                this.analyser.getByteTimeDomainData(data);
+                return data;
+            }
+        }
+
+        // === VISUAL ENGINE ===
+        class VisualEngine {
+            constructor(canvas, audioEngine) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.audioEngine = audioEngine;
+                this.plugins = [];
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+            }
+            
+            resize() {
+                const rect = this.canvas.parentElement.getBoundingClientRect();
+                this.canvas.width = rect.width;
+                this.canvas.height = rect.height;
+            }
+            
+            render() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                this.ctx.fillStyle = '#000';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                // Get audio data
+                const freqData = this.audioEngine.getFrequencyData();
+                const waveData = this.audioEngine.getWaveformData();
+                
+                // Render active visual plugins
+                for (let plugin of this.plugins) {
+                    if (plugin.bypassed) continue;
+                    this.renderPlugin(plugin, freqData, waveData);
+                }
+            }
+            
+            renderPlugin(plugin, freqData, waveData) {
+                const type = plugin.type;
+                const params = plugin.params;
+                
+                if (type === 'waveform') {
+                    this.renderWaveform(waveData, params);
+                } else if (type === 'spectrum') {
+                    this.renderSpectrum(freqData, params);
+                } else if (type === 'particles') {
+                    this.renderParticles(freqData, params);
+                } else if (type === 'cavityViz') {
+                    this.renderCavity(freqData, params);
+                }
+            }
+            
+            renderWaveform(data, params) {
+                const { scale = 1, color = 200, thickness = 2 } = params;
+                const sliceWidth = this.canvas.width / data.length;
+                
+                this.ctx.lineWidth = thickness;
+                this.ctx.strokeStyle = `hsl(${color}, 70%, 60%)`;
+                this.ctx.beginPath();
+                
+                let x = 0;
+                for (let i = 0; i < data.length; i++) {
+                    const v = data[i] / 128.0;
+                    const y = (v * this.canvas.height / 2) * scale;
+                    
+                    if (i === 0) {
+                        this.ctx.moveTo(x, y);
+                    } else {
+                        this.ctx.lineTo(x, y);
+                    }
+                    
+                    x += sliceWidth;
+                }
+                
+                this.ctx.stroke();
+            }
+            
+            renderSpectrum(data, params) {
+                const { smoothing = 0.8, scale = 1, colorMode = 0 } = params;
+                const barWidth = this.canvas.width / data.length;
+                
+                for (let i = 0; i < data.length; i++) {
+                    const barHeight = (data[i] / 255) * this.canvas.height * scale;
+                    
+                    let color;
+                    if (colorMode === 0) {
+                        // Rainbow
+                        color = `hsl(${(i / data.length) * 360}, 70%, 60%)`;
+                    } else if (colorMode === 1) {
+                        // Blue to red
+                        const hue = 240 - (i / data.length) * 240;
+                        color = `hsl(${hue}, 70%, 60%)`;
+                    } else {
+                        // Intensity
+                        const intensity = data[i] / 255;
+                        color = `rgba(74, 158, 255, ${intensity})`;
+                    }
+                    
+                    this.ctx.fillStyle = color;
+                    this.ctx.fillRect(i * barWidth, this.canvas.height - barHeight, barWidth - 1, barHeight);
+                }
+            }
+            
+            renderParticles(data, params) {
+                // Simplified particle system
+                const { count = 100, speed = 1, size = 5 } = params;
+                const avgFreq = data.reduce((a, b) => a + b, 0) / data.length / 255;
+                
+                for (let i = 0; i < Math.min(count, 100); i++) {
+                    const angle = (i / count) * Math.PI * 2;
+                    const dist = avgFreq * 200 * speed;
+                    const x = this.canvas.width / 2 + Math.cos(angle) * dist;
+                    const y = this.canvas.height / 2 + Math.sin(angle) * dist;
+                    
+                    this.ctx.fillStyle = `hsl(${(i / count) * 360}, 70%, 60%)`;
+                    this.ctx.beginPath();
+                    this.ctx.arc(x, y, size, 0, Math.PI * 2);
+                    this.ctx.fill();
+                }
+            }
+            
+            renderCavity(data, params) {
+                // Simplified cavity visualization
+                const { scale = 1, detail = 360 } = params;
+                const centerX = this.canvas.width / 2;
+                const centerY = this.canvas.height / 2;
+                const radius = Math.min(this.canvas.width, this.canvas.height) * 0.3 * scale;
+                
+                this.ctx.strokeStyle = '#4a9eff';
+                this.ctx.lineWidth = 2;
+                this.ctx.beginPath();
+                
+                for (let i = 0; i <= detail; i++) {
+                    const angle = (i / detail) * Math.PI * 2;
+                    const freqIndex = Math.floor((i / detail) * data.length);
+                    const amplitude = data[freqIndex] / 255;
+                    const r = radius * (0.5 + amplitude * 0.5);
+                    const x = centerX + Math.cos(angle) * r;
+                    const y = centerY + Math.sin(angle) * r;
+                    
+                    if (i === 0) {
+                        this.ctx.moveTo(x, y);
+                    } else {
+                        this.ctx.lineTo(x, y);
+                    }
+                }
+                
+                this.ctx.closePath();
+                this.ctx.stroke();
+            }
+        }
+
+        // === UI MANAGER ===
+        class UIManager {
+            constructor(project, audioEngine, visualEngine) {
+                this.project = project;
+                this.audioEngine = audioEngine;
+                this.visualEngine = visualEngine;
+                this.setupEventListeners();
+                this.renderPluginBrowser();
+                this.render();
+            }
+            
+            setupEventListeners() {
+                // Transport
+                document.getElementById('playBtn').addEventListener('click', () => this.togglePlay());
+                document.getElementById('stopBtn').addEventListener('click', () => this.stop());
+                
+                // BPM
+                document.getElementById('bpmInput').addEventListener('change', (e) => {
+                    this.project.bpm = parseInt(e.target.value);
+                });
+                
+                // Add track
+                document.getElementById('addTrackBtn').addEventListener('click', () => this.addTrack());
+                
+                // View tabs
+                document.querySelectorAll('.view-tab').forEach(tab => {
+                    tab.addEventListener('click', () => this.switchView(tab.dataset.view));
+                });
+                
+                // Add plugin
+                document.getElementById('addPluginBtn').addEventListener('click', () => this.showPluginModal());
+                
+                // Modal close
+                document.getElementById('pluginModal').addEventListener('click', (e) => {
+                    if (e.target.id === 'pluginModal') {
+                        this.hidePluginModal();
+                    }
+                });
+            }
+            
+            togglePlay() {
+                this.project.isPlaying = !this.project.isPlaying;
+                const btn = document.getElementById('playBtn');
+                btn.textContent = this.project.isPlaying ? '⏸' : '▶';
+                btn.classList.toggle('playing', this.project.isPlaying);
+            }
+            
+            stop() {
+                this.project.isPlaying = false;
+                this.project.currentStep = 0;
+                document.getElementById('playBtn').textContent = '▶';
+                document.getElementById('playBtn').classList.remove('playing');
+            }
+            
+            addTrack() {
+                const trackNum = this.project.tracks.length + 1;
+                const track = this.project.addTrack(`Track ${trackNum}`);
+                this.render();
+            }
+            
+            switchView(viewName) {
+                document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.view-content').forEach(v => v.classList.remove('active'));
+                
+                document.querySelector(`.view-tab[data-view="${viewName}"]`).classList.add('active');
+                document.getElementById(`${viewName}View`).classList.add('active');
+                
+                if (viewName === 'visual') {
+                    this.visualEngine.resize();
+                }
+            }
+            
+            showPluginModal() {
+                const modal = document.getElementById('pluginModal');
+                const list = document.getElementById('pluginModalList');
+                list.innerHTML = '';
+                
+                for (let [key, plugin] of Object.entries(PLUGIN_LIBRARY)) {
+                    const item = document.createElement('div');
+                    item.className = 'modal-item';
+                    item.innerHTML = `
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <div style="font-size: 24px;">${plugin.icon}</div>
+                            <div>
+                                <div style="font-weight: 600; font-size: 12px;">${plugin.name}</div>
+                                <div style="font-size: 10px; color: #6a6a7a;">${plugin.type}</div>
+                            </div>
+                        </div>
+                    `;
+                    item.addEventListener('click', () => {
+                        this.addPluginToTrack(key);
+                        this.hidePluginModal();
+                    });
+                    list.appendChild(item);
+                }
+                
+                modal.classList.add('active');
+            }
+            
+            hidePluginModal() {
+                document.getElementById('pluginModal').classList.remove('active');
+            }
+            
+            addPluginToTrack(pluginType) {
+                if (!this.project.selectedTrack) return;
+                this.project.selectedTrack.addPlugin(pluginType);
+                this.renderInspector();
+                
+                // Add to visual engine if visual plugin
+                const template = PLUGIN_LIBRARY[pluginType];
+                if (template && template.type === 'visual') {
+                    const plugin = this.project.selectedTrack.plugins[this.project.selectedTrack.plugins.length - 1];
+                    this.visualEngine.plugins.push(plugin);
+                }
+            }
+            
+            renderPluginBrowser() {
+                const browser = document.getElementById('pluginBrowser');
+                browser.innerHTML = '';
+                
+                for (let [key, plugin] of Object.entries(PLUGIN_LIBRARY)) {
+                    const card = document.createElement('div');
+                    card.className = 'plugin-card';
+                    card.draggable = true;
+                    card.innerHTML = `
+                        <div class="plugin-icon">${plugin.icon}</div>
+                        <div class="plugin-card-name">${plugin.name}</div>
+                        <div class="plugin-card-type">${plugin.type}</div>
+                    `;
+                    
+                    card.addEventListener('click', () => {
+                        this.addPluginToTrack(key);
+                    });
+                    
+                    browser.appendChild(card);
+                }
+            }
+            
+            render() {
+                this.renderTrackList();
+                this.renderTimeline();
+                this.renderInspector();
+            }
+            
+            renderTrackList() {
+                const list = document.getElementById('trackList');
+                list.innerHTML = '';
+                
+                for (let track of this.project.tracks) {
+                    const item = document.createElement('div');
+                    item.className = 'track-item';
+                    if (this.project.selectedTrack === track) {
+                        item.classList.add('selected');
+                    }
+                    
+                    item.innerHTML = `
+                        <div class="track-name">${track.name}</div>
+                        <div class="track-meta">${track.plugins.length} plugins • ${track.type}</div>
+                        <div class="track-controls">
+                            <button class="track-btn ${track.muted ? 'active' : ''}" data-action="mute">M</button>
+                            <button class="track-btn ${track.solo ? 'active' : ''}" data-action="solo">S</button>
+                        </div>
+                    `;
+                    
+                    item.addEventListener('click', (e) => {
+                        if (e.target.tagName === 'BUTTON') {
+                            const action = e.target.dataset.action;
+                            if (action === 'mute') {
+                                track.muted = !track.muted;
+                            } else if (action === 'solo') {
+                                track.solo = !track.solo;
+                            }
+                        } else {
+                            this.project.selectTrack(track.id);
+                        }
+                        this.render();
+                    });
+                    
+                    list.appendChild(item);
+                }
+            }
+            
+            renderTimeline() {
+                const timeline = document.getElementById('timelineView');
+                timeline.innerHTML = '';
+                
+                for (let track of this.project.tracks) {
+                    const trackEl = document.createElement('div');
+                    trackEl.className = 'timeline-track';
+                    trackEl.innerHTML = `
+                        <div class="timeline-header">
+                            <span style="font-weight: 600; font-size: 12px;">${track.name}</span>
+                        </div>
+                        <div class="timeline-grid"></div>
+                    `;
+                    
+                    const grid = trackEl.querySelector('.timeline-grid');
+                    for (let i = 0; i < 64; i++) {
+                        const step = document.createElement('div');
+                        step.className = 'timeline-step';
+                        if (track.pattern[i]) step.classList.add('active');
+                        if (i === this.project.currentStep) step.classList.add('playing');
+                        
+                        step.addEventListener('click', () => {
+                            track.pattern[i] = !track.pattern[i];
+                            step.classList.toggle('active');
+                            
+                            // Play sound if activated
+                            if (track.pattern[i]) {
+                                const osc = this.audioEngine.createSamplePlayer(440 + i * 10, 0.2);
+                                osc.start();
+                                osc.stop(this.audioEngine.ctx.currentTime + 0.2);
+                            }
+                        });
+                        
+                        grid.appendChild(step);
+                    }
+                    
+                    timeline.appendChild(trackEl);
+                }
+            }
+            
+            renderInspector() {
+                const track = this.project.selectedTrack;
+                if (!track) return;
+                
+                // Track info
+                const trackInspector = document.getElementById('trackInspector');
+                trackInspector.innerHTML = `
+                    <div style="margin-bottom: 12px;">
+                        <label style="font-size: 10px; color: #8a8a9a;">Track Name</label>
+                        <input type="text" value="${track.name}" 
+                               style="width: 100%; padding: 6px; background: #1a1a2e; border: 1px solid #2a2a3a; 
+                                      border-radius: 4px; color: #e0e0e0; margin-top: 4px;">
+                    </div>
+                    <div style="margin-bottom: 12px;">
+                        <label style="font-size: 10px; color: #8a8a9a;">Volume</label>
+                        <input type="range" min="0" max="1" step="0.01" value="${track.volume}"
+                               style="width: 100%; margin-top: 4px;">
+                    </div>
+                `;
+                
+                // Plugin chain
+                const pluginChain = document.getElementById('pluginChain');
+                pluginChain.innerHTML = '';
+                
+                for (let plugin of track.plugins) {
+                    const template = PLUGIN_LIBRARY[plugin.type];
+                    if (!template) continue;
+                    
+                    const slot = document.createElement('div');
+                    slot.className = 'plugin-slot';
+                    
+                    let paramsHTML = '';
+                    for (let [key, param] of Object.entries(template.params)) {
+                        const value = plugin.params[key];
+                        paramsHTML += `
+                            <div class="param-control">
+                                <div class="param-label">
+                                    <span>${param.name}</span>
+                                    <span class="param-value">${value.toFixed(2)}</span>
+                                </div>
+                                <input type="range" 
+                                       min="${param.min}" 
+                                       max="${param.max}" 
+                                       step="${(param.max - param.min) / 100}"
+                                       value="${value}"
+                                       data-plugin-id="${plugin.id}"
+                                       data-param="${key}">
+                            </div>
+                        `;
+                    }
+                    
+                    slot.innerHTML = `
+                        <div class="plugin-header">
+                            <div>
+                                <span style="font-size: 16px; margin-right: 6px;">${template.icon}</span>
+                                <span class="plugin-name">${template.name}</span>
+                            </div>
+                            <button class="plugin-bypass ${plugin.bypassed ? 'active' : ''}" 
+                                    data-plugin-id="${plugin.id}">
+                                ${plugin.bypassed ? 'Bypassed' : 'Active'}
+                            </button>
+                        </div>
+                        ${paramsHTML}
+                    `;
+                    
+                    // Event listeners
+                    slot.querySelectorAll('input[type="range"]').forEach(input => {
+                        input.addEventListener('input', (e) => {
+                            const pluginId = e.target.dataset.pluginId;
+                            const paramKey = e.target.dataset.param;
+                            const value = parseFloat(e.target.value);
+                            
+                            const p = track.plugins.find(p => p.id == pluginId);
+                            if (p) {
+                                p.params[paramKey] = value;
+                                const label = e.target.previousElementSibling.querySelector('.param-value');
+                                label.textContent = value.toFixed(2);
+                            }
+                        });
+                    });
+                    
+                    slot.querySelector('.plugin-bypass').addEventListener('click', (e) => {
+                        const pluginId = e.target.dataset.pluginId;
+                        const p = track.plugins.find(p => p.id == pluginId);
+                        if (p) {
+                            p.bypassed = !p.bypassed;
+                            e.target.classList.toggle('active', p.bypassed);
+                            e.target.textContent = p.bypassed ? 'Bypassed' : 'Active';
+                        }
+                    });
+                    
+                    pluginChain.appendChild(slot);
+                }
+                
+                // Add plugin button
+                const addBtn = document.createElement('button');
+                addBtn.className = 'add-plugin-btn';
+                addBtn.textContent = '+ Add Plugin';
+                addBtn.addEventListener('click', () => this.showPluginModal());
+                pluginChain.appendChild(addBtn);
+            }
+        }
+
+        // === SEQUENCER ===
+        class Sequencer {
+            constructor(project, audioEngine) {
+                this.project = project;
+                this.audioEngine = audioEngine;
+                this.timerID = null;
+                this.nextStepTime = 0;
+                this.lookahead = 25;
+                this.scheduleAhead = 0.1;
+            }
+            
+            get stepDuration() {
+                return 60 / this.project.bpm / 4;
+            }
+            
+            start() {
+                if (!this.project.isPlaying) return;
+                this.nextStepTime = this.audioEngine.ctx.currentTime;
+                this.scheduler();
+            }
+            
+            scheduler() {
+                while (this.nextStepTime < this.audioEngine.ctx.currentTime + this.scheduleAhead) {
+                    this.scheduleStep(this.project.currentStep, this.nextStepTime);
+                    this.nextStepTime += this.stepDuration;
+                    this.project.currentStep = (this.project.currentStep + 1) % 64;
+                }
+                
+                if (this.project.isPlaying) {
+                    this.timerID = setTimeout(() => this.scheduler(), this.lookahead);
+                }
+            }
+            
+            scheduleStep(step, time) {
+                for (let track of this.project.tracks) {
+                    if (track.muted || !track.pattern[step]) continue;
+                    
+                    const osc = this.audioEngine.createSamplePlayer(220 + Math.random() * 220, 0.3);
+                    osc.start(time);
+                    osc.stop(time + 0.3);
+                }
+            }
+            
+            stop() {
+                if (this.timerID) {
+                    clearTimeout(this.timerID);
+                }
+            }
+        }
+
+        // === INIT ===
+        const project = new Project();
+        const audioEngine = new AudioEngine(project);
+        const visualCanvas = document.getElementById('visualCanvas');
+        const visualEngine = new VisualEngine(visualCanvas, audioEngine);
+        const ui = new UIManager(project, audioEngine, visualEngine);
+        const sequencer = new Sequencer(project, audioEngine);
+        
+        // Initialize audio on first interaction
+        let audioStarted = false;
+        document.addEventListener('click', async () => {
+            if (!audioStarted) {
+                await audioEngine.init();
+                audioStarted = true;
+            }
+        }, { once: true });
+        
+        // Add default tracks
+        project.addTrack('Master', 'audio');
+        project.tracks[0].addPlugin('cavity');
+        
+        project.addTrack('Drums', 'audio');
+        project.addTrack('Visual', 'visual');
+        project.tracks[2].addPlugin('waveform');
+        project.tracks[2].addPlugin('spectrum');
+        
+        ui.render();
+        
+        // Animation loop
+        let lastTime = performance.now();
+        let lastStep = -1;
+        
+        function animate(time) {
+            const dt = (time - lastTime) / 1000;
+            lastTime = time;
+            
+            // Update sequencer
+            if (project.isPlaying) {
+                if (project.currentStep !== lastStep) {
+                    ui.renderTimeline();
+                    lastStep = project.currentStep;
+                }
+            }
+            
+            // Render visuals
+            visualEngine.render();
+            
+            requestAnimationFrame(animate);
+        }
+        
+        // Watch for play state changes
+        let wasPlaying = false;
+        setInterval(() => {
+            if (project.isPlaying && !wasPlaying) {
+                sequencer.start();
+            } else if (!project.isPlaying && wasPlaying) {
+                sequencer.stop();
+            }
+            wasPlaying = project.isPlaying;
+        }, 100);
+        
+        animate(performance.now());
+    </script>
+</body>
+</html>
