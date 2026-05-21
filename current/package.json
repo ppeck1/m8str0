@@ -5,10 +5,10 @@
   "license": "MIT",
   "type": "module",
   "main": "electron/main.cjs",
-  "homepage": "https://github.com/peckx257/m8str0",
+  "homepage": "https://github.com/ppeck1/m8str0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/peckx257/m8str0.git"
+    "url": "https://github.com/ppeck1/m8str0.git"
   },
   "keywords": [
     "synthesiser",

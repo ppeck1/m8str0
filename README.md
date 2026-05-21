@@ -65,7 +65,7 @@ All development happens inside **`current/`**. The `outdated/` folder is a histo
 
 ```bash
 # Clone
-git clone https://github.com/peckx257/m8str0.git
+git clone https://github.com/ppeck1/m8str0.git
 cd m8str0/current
 
 # Install
