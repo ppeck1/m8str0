@@ -1,0 +1,86 @@
+/* ============================================================================
+   GLOBAL.CSS — M8str0 base styles + CSS custom properties
+   ============================================================================ */
+
+/* Base CSS vars (overridden by ThemeVars applied via JS) */
+:root {
+  --bg:            #0a0a0f;
+  --surface:       #14141e;
+  --surface-2:     #1e1e2e;
+  --accent-1:      #7c5cbf;
+  --accent-2:      #3fa7c7;
+  --node-audio:    #ff8e53;
+  --node-control:  #4a9eff;
+  --node-visual:   #b794f6;
+  --node-input:    #ffd93d;
+  --text:          #e8e8f0;
+  --text-dim:      #8888aa;
+  --border:        #2a2a3e;
+  --warn:          #ffa500;
+  --critical:      #ff4444;
+
+  font-family: 'Inter', 'SF Pro Display', system-ui, -apple-system, sans-serif;
+  font-size:   13px;
+  line-height: 1.4;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color:      var(--text);
+  overflow:   hidden;
+  height:     100vh;
+  width:      100vw;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+/* React Flow overrides */
+.react-flow__panel { color: var(--text); }
+.react-flow__controls button {
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+  fill: var(--text) !important;
+}
+.react-flow__controls button:hover { background: var(--surface-2) !important; }
+.react-flow__minimap { opacity: 0.8; }
+
+/* Node port rows */
+.node-port {
+  display:     flex;
+  align-items: center;
+  padding:     3px 10px;
+  position:    relative;
+  min-height:  22px;
+}
+.port-input  { justify-content: flex-start; padding-left: 14px; }
+.port-output { justify-content: flex-end;   padding-right: 14px; }
+
+/* Range input reset */
+input[type=range] {
+  cursor: pointer;
+  height: 14px;
+}
+
+/* Number input reset */
+input[type=number] {
+  outline: none;
+}
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button { opacity: 1; }
+
+/* Select reset */
+select { outline: none; cursor: pointer; }
+
+/* Animate waveform glow */
+@keyframes glowPulse {
+  0%, 100% { box-shadow: 0 0 8px var(--accent-1); }
+  50%       { box-shadow: 0 0 18px var(--accent-1); }
+}
