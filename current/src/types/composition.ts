@@ -6,6 +6,40 @@ export type MusicalMode = 'major' | 'minor' | 'dorian';
 export type CompositionStyle = 'cinematic' | 'pulse' | 'ambient' | 'nocturne';
 export type TransformationKind = 'recall' | 'develop' | 'contrast';
 export type CompositionVoice = 'melody' | 'bass' | 'pad' | 'pulse';
+export type MusicalPlane = 'tonal' | 'temporal' | 'energetic' | 'spectral' | 'structural';
+export type ConstraintScope = 'always' | 'climax' | 'final-section' | 'non-final';
+export type ConstraintStatus = 'satisfied' | 'at-risk' | 'violated' | 'inactive';
+export type InvariantKind = 'measurable' | 'structural';
+export type InvariantStatus = 'satisfied' | 'at-risk' | 'violated' | 'inactive';
+export type TrajectoryRole = 'intensify' | 'resolve' | 'develop';
+
+export type TransformationOperation =
+  | 'transpose'
+  | 'invert'
+  | 'fragment'
+  | 'augment'
+  | 'diminish'
+  | 'reharmonize'
+  | 'register-shift'
+  | 'rhythmic-displacement'
+  | 'density-expansion'
+  | 'density-contraction'
+  | 'spectral-opening'
+  | 'spectral-closing'
+  | 'motif-recall'
+  | 'motif-fusion';
+
+export type ConstraintMetric =
+  | 'motifIdentity'
+  | 'pulseLegibility'
+  | 'tonalStability'
+  | 'density'
+  | 'spectralWidth'
+  | 'headroom'
+  | 'pressure'
+  | 'formPosition'
+  | 'tension'
+  | 'rhythmicActivity';
 
 export interface CompositionSpec {
   id: string;
@@ -24,21 +58,209 @@ export interface CompositionSpec {
   energyArc: number[];
 }
 
+export interface MusicalConstraint {
+  id: string;
+  label: string;
+  description: string;
+  metric: ConstraintMetric;
+  sourceInvariantId?: string;
+  plane: MusicalPlane;
+  scope: ConstraintScope;
+  min?: number;
+  max?: number;
+  target?: number;
+  tolerance?: number;
+  weight: number;
+  hard: boolean;
+}
+
+export interface OperationalInvariant {
+  id: string;
+  label: string;
+  description: string;
+  kind: InvariantKind;
+  plane: MusicalPlane;
+  constraintIds: string[];
+}
+
+export interface ConstraintEvaluation {
+  constraintId: string;
+  status: ConstraintStatus;
+  active: boolean;
+  currentValue?: number;
+  targetLabel: string;
+  margin?: number;
+  distance: number;
+  satisfaction: number;
+  hardViolation: boolean;
+  correctionOpportunity?: string;
+}
+
+export interface InvariantEvaluation {
+  invariantId: string;
+  status: InvariantStatus;
+  currentValue?: number;
+  targetLabel?: string;
+  margin?: number;
+  relatedConstraintIds: string[];
+  note: string;
+}
+
+export interface CoherenceComponents {
+  phase: number;
+  tonal: number;
+  motif: number;
+  energyDensity: number;
+  spectral: number;
+  structural: number;
+}
+
+export interface MismatchComponents {
+  energyDensity: number;
+  energySpectrum: number;
+  tensionForm: number;
+  motifNovelty: number;
+  registerDensity: number;
+  rhythmRole: number;
+}
+
 export interface CanonMetrics {
+  coherence: number;
+  coherenceComponents: CoherenceComponents;
+  accessibleFutures: number;
+  headroom: number;
+  pressure: number;
+  mismatchGradient: number;
+  mismatchComponents: MismatchComponents;
+  novelty: number;
+}
+
+export interface TonalPlaneState {
+  chord: string;
+  key: string;
+  mode: MusicalMode;
+  harmonicRegion: number;
+  harmonicTension: number;
+  tonalStability: number;
+  register: number;
+  motifPitchState: number[];
+}
+
+export interface TemporalPlaneState {
+  beat: number;
+  bar: number;
+  phraseIndex: number;
+  rhythmicDensity: number;
+  rhythmicActivity: number;
+  pulseLegibility: number;
+  syncopation: number;
+  cadenceStrength: number;
+}
+
+export interface EnergeticPlaneState {
+  energy: number;
+  density: number;
+  articulationPressure: number;
+}
+
+export interface SpectralPlaneState {
+  brightness: number;
+  spectralWidth: number;
+  harmonicLoad: number;
+}
+
+export interface StructuralPlaneState {
+  motifIdentity: number;
+  novelty: number;
+  sectionId: string;
+  sectionLabel: string;
+  transformation: TransformationKind;
+  operations: TransformationOperation[];
+  formPosition: number;
+  trajectoryRole: TrajectoryRole;
+}
+
+export interface MusicalPlanes {
+  tonal: TonalPlaneState;
+  temporal: TemporalPlaneState;
+  energetic: EnergeticPlaneState;
+  spectral: SpectralPlaneState;
+  structural: StructuralPlaneState;
+}
+
+export interface MultiscalePhase {
+  beat: number;
+  bar: number;
+  phrase: number;
+  section: number;
+  form: number;
+}
+
+/** Recurrence rate for each structural clock, expressed as cycles/second. */
+export interface CadenceRates {
+  beat: number;
+  bar: number;
+  phrase: number;
+  section: number;
+  form: number;
+}
+
+export interface MusicalHistorySummary {
+  motifRecurrenceCount: number;
+  barsSinceMotifRecall: number;
+  harmonicRegions: number[];
+  recentTransformations: TransformationKind[];
+  transformationRun: number;
+  densityTrend: number;
+  tensionTrend: number;
+  unresolvedTension: number;
+  registerPersistence: number;
+  rhythmicPatternPersistence: number;
+  summary: string[];
+}
+
+export interface FutureStateNode {
+  id: string;
+  transformation: TransformationKind;
+  variant: number;
+  viable: boolean;
+  hardViolationCount: number;
+  diversityVector: number[];
+}
+
+export interface AccessibleFutureEstimate {
+  total: number;
+  viable: number;
+  constrainedOut: number;
+  diversity: number;
+  score: number;
+  nodes: FutureStateNode[];
+}
+
+export interface CanonMetricDeltas {
   coherence: number;
   accessibleFutures: number;
   headroom: number;
   pressure: number;
-  novelty: number;
+  mismatchGradient: number;
 }
 
 export interface CandidateTransition {
   id: string;
   transformation: TransformationKind;
+  operations: TransformationOperation[];
   label: string;
   description: string;
   score: number;
+  trajectoryFit: number;
+  proposedState: MusicalPlanes;
   metrics: CanonMetrics;
+  metricDeltas: CanonMetricDeltas;
+  futureSpace: AccessibleFutureEstimate;
+  constraintEvaluations: ConstraintEvaluation[];
+  invariantEffects: InvariantEvaluation[];
+  changed: string[];
+  rationale: string[];
   corrections: string[];
   violations: string[];
   selected: boolean;
@@ -49,7 +271,9 @@ export interface CanonDecision {
   sectionIndex: number;
   sectionLabel: string;
   atBeat: number;
+  trajectoryRole: TrajectoryRole;
   trajectoryGoal: string;
+  history: MusicalHistorySummary;
   selectedCandidateId: string;
   candidates: CandidateTransition[];
 }
@@ -60,8 +284,20 @@ export interface CompositionSection {
   startBeat: number;
   lengthBeats: number;
   transformation: TransformationKind;
+  operations: TransformationOperation[];
+  trajectoryRole: TrajectoryRole;
   progression: number[];
-  color: string;
+  /** Theme-independent identity used to select a fixed UI semantic style. */
+  visualIndex: number;
+}
+
+export interface CompositionPhrase {
+  id: string;
+  index: number;
+  startBeat: number;
+  lengthBeats: number;
+  startBar: number;
+  barCount: number;
 }
 
 export interface ScoreEvent {
@@ -75,36 +311,47 @@ export interface ScoreEvent {
   brightness: number;
 }
 
-export interface MultiscalePhase {
-  beat: number;
-  bar: number;
-  phrase: number;
-  section: number;
-  form: number;
-}
-
 export interface MusicalStateSnapshot {
   beat: number;
   bar: number;
   sectionId: string;
   sectionLabel: string;
   chord: string;
+  /** Compatibility/readout projections; the nested planes are authoritative. */
   energy: number;
   density: number;
   spectralWidth: number;
   tension: number;
   motifSimilarity: number;
+  planes: MusicalPlanes;
   metrics: CanonMetrics;
   phase: MultiscalePhase;
+  cadence: CadenceRates;
+  history: MusicalHistorySummary;
+  constraintEvaluations: ConstraintEvaluation[];
+  invariantEvaluations: InvariantEvaluation[];
+}
+
+export interface ProjectionObservability {
+  id: 'score' | 'midi' | 'waveform' | 'spectrum' | 'canon-state';
+  label: string;
+  preserves: string[];
+  obscures: string[];
+  lossEstimate?: number;
+  caveat: string;
 }
 
 export interface CompositionPlan {
-  schemaVersion: 'm8str0.plan.v1';
+  schemaVersion: 'm8str0.plan.v1' | 'm8str0.plan.v2';
   id: string;
   generatedAt: string;
   spec: CompositionSpec;
   durationBeats: number;
   sections: CompositionSection[];
+  phrases: CompositionPhrase[];
+  constraints: MusicalConstraint[];
+  invariants: OperationalInvariant[];
+  observability: ProjectionObservability[];
   events: ScoreEvent[];
   states: MusicalStateSnapshot[];
   decisions: CanonDecision[];

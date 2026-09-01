@@ -11,11 +11,18 @@ const RIGHT = 1180;
 const WIDTH = RIGHT - LEFT;
 
 const VOICE_Y = { melody: 174, pad: 205, bass: 236, pulse: 264 } as const;
-const VOICE_COLOR = { melody: '#53d8c8', pad: '#7c5cbf', bass: '#f0a35b', pulse: '#ef6f8e' } as const;
+const VOICE_COLOR = {
+  melody: 'var(--composer-mint)', pad: 'var(--composer-violet)',
+  bass: 'var(--composer-orange)', pulse: 'var(--composer-red)',
+} as const;
 
 export function CanonSideView({ plan, beat, onSeek }: CanonSideViewProps) {
   const x = (value: number) => LEFT + value / plan.durationBeats * WIDTH;
   const playheadX = x(Math.max(0, Math.min(beat, plan.durationBeats)));
+  const phraseStarts = new Set(plan.phrases.map((phrase) => phrase.startBar));
+  const densityCeiling = plan.constraints.find((constraint) => constraint.metric === 'density' && constraint.max !== undefined)?.max;
+  const headroomFloor = plan.constraints.find((constraint) => constraint.metric === 'headroom' && constraint.min !== undefined && constraint.id !== 'feasible-headroom-floor')?.min
+    ?? plan.constraints.find((constraint) => constraint.metric === 'headroom' && constraint.min !== undefined)?.min;
 
   const handleSeek = (event: React.PointerEvent<SVGSVGElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -39,8 +46,8 @@ export function CanonSideView({ plan, beat, onSeek }: CanonSideViewProps) {
 
           {plan.sections.map((section) => (
             <g key={section.id}>
-              <rect x={x(section.startBeat)} y="34" width={x(section.startBeat + section.lengthBeats) - x(section.startBeat)} height="54" fill={section.color} opacity="0.13" />
-              <line x1={x(section.startBeat)} y1="34" x2={x(section.startBeat)} y2="496" stroke={section.color} opacity="0.34" />
+              <rect x={x(section.startBeat)} y="34" width={x(section.startBeat + section.lengthBeats) - x(section.startBeat)} height="54" fill={sectionTone(section.visualIndex)} opacity="0.13" />
+              <line x1={x(section.startBeat)} y1="34" x2={x(section.startBeat)} y2="496" stroke={sectionTone(section.visualIndex)} opacity="0.34" />
               <text x={x(section.startBeat) + 8} y="58" className="section-name">{section.label}</text>
               <text x={x(section.startBeat) + 8} y="76" className="section-transform">{section.transformation}</text>
             </g>
@@ -48,7 +55,7 @@ export function CanonSideView({ plan, beat, onSeek }: CanonSideViewProps) {
 
           {Array.from({ length: plan.spec.bars + 1 }, (_, bar) => (
             <g key={bar}>
-              <line x1={x(bar * plan.spec.beatsPerBar)} y1="88" x2={x(bar * plan.spec.beatsPerBar)} y2="496" className={bar % 4 === 0 ? 'bar-line phrase' : 'bar-line'} />
+              <line x1={x(bar * plan.spec.beatsPerBar)} y1="88" x2={x(bar * plan.spec.beatsPerBar)} y2="496" className={phraseStarts.has(bar) ? 'bar-line phrase' : 'bar-line'} />
               {bar < plan.spec.bars && <text x={x(bar * plan.spec.beatsPerBar) + 4} y="105" className="bar-label">{bar + 1}</text>}
             </g>
           ))}
@@ -62,7 +69,7 @@ export function CanonSideView({ plan, beat, onSeek }: CanonSideViewProps) {
           <LaneLabel y={323} title="MUSICAL" />
           <LaneLabel y={419} title="CANON" />
 
-          {plan.states.map((state) => (
+          {plan.states.filter((state) => Math.abs(state.beat % plan.spec.beatsPerBar) < 0.001).map((state) => (
             <text key={`chord-${state.bar}`} x={x(state.beat) + 5} y="126" className="chord-label">{state.chord}</text>
           ))}
 
@@ -78,16 +85,23 @@ export function CanonSideView({ plan, beat, onSeek }: CanonSideViewProps) {
             );
           })}
 
-          <TrajectoryPath states={plan.states} x={x} y={valueY(298, 58)} selector={(state) => state.energy} color="#ef6f8e" />
-          <TrajectoryPath states={plan.states} x={x} y={valueY(298, 58)} selector={(state) => state.density} color="#f0a35b" dash="4 4" />
-          <TrajectoryPath states={plan.states} x={x} y={valueY(298, 58)} selector={(state) => state.spectralWidth} color="#72a9ff" dash="2 5" />
-          <text x={LEFT + 8} y="372" className="side-legend"><tspan fill="#ef6f8e">energy</tspan><tspan fill="#f0a35b"> · density</tspan><tspan fill="#72a9ff"> · spectrum</tspan></text>
+          {densityCeiling !== undefined && (
+            <KBoundary y={valueY(298, 58)(densityCeiling)} label={`K density ceiling ${Math.round(densityCeiling * 100)}%`} />
+          )}
+          <TrajectoryPath states={plan.states} x={x} y={valueY(298, 58)} selector={(state) => state.energy} color="var(--composer-red)" />
+          <TrajectoryPath states={plan.states} x={x} y={valueY(298, 58)} selector={(state) => state.density} color="var(--composer-orange)" dash="4 4" />
+          <TrajectoryPath states={plan.states} x={x} y={valueY(298, 58)} selector={(state) => state.spectralWidth} color="var(--composer-blue)" dash="2 5" />
+          <text x={LEFT + 8} y="372" className="side-legend"><tspan fill="var(--composer-red)">energy</tspan><tspan fill="var(--composer-orange)"> · density</tspan><tspan fill="var(--composer-blue)"> · spectrum</tspan></text>
 
-          <TrajectoryPath states={plan.states} x={x} y={valueY(394, 72)} selector={(state) => state.metrics.coherence} color="#53d8c8" />
-          <TrajectoryPath states={plan.states} x={x} y={valueY(394, 72)} selector={(state) => state.metrics.accessibleFutures} color="#7c5cbf" />
-          <TrajectoryPath states={plan.states} x={x} y={valueY(394, 72)} selector={(state) => state.metrics.headroom} color="#72a9ff" />
-          <TrajectoryPath states={plan.states} x={x} y={valueY(394, 72)} selector={(state) => state.metrics.pressure} color="#f0a35b" dash="5 4" />
-          <text x={LEFT + 8} y="484" className="side-legend"><tspan fill="#53d8c8">Cₓ</tspan><tspan fill="#7c5cbf"> · Aₛ</tspan><tspan fill="#72a9ff"> · Ωᵥ</tspan><tspan fill="#f0a35b"> · Π</tspan></text>
+          {headroomFloor !== undefined && (
+            <KBoundary y={valueY(394, 72)(headroomFloor)} label={`K Ωᵥ floor ${Math.round(headroomFloor * 100)}%`} />
+          )}
+          <TrajectoryPath states={plan.states} x={x} y={valueY(394, 72)} selector={(state) => state.metrics.coherence} color="var(--composer-mint)" />
+          <TrajectoryPath states={plan.states} x={x} y={valueY(394, 72)} selector={(state) => state.metrics.accessibleFutures} color="var(--composer-violet)" />
+          <TrajectoryPath states={plan.states} x={x} y={valueY(394, 72)} selector={(state) => state.metrics.headroom} color="var(--composer-blue)" />
+          <TrajectoryPath states={plan.states} x={x} y={valueY(394, 72)} selector={(state) => state.metrics.pressure} color="var(--composer-orange)" dash="5 4" />
+          <TrajectoryPath states={plan.states} x={x} y={valueY(394, 72)} selector={(state) => state.metrics.mismatchGradient} color="var(--composer-red)" dash="2 4" />
+          <text x={LEFT + 8} y="484" className="side-legend"><tspan fill="var(--composer-mint)">Cₓ</tspan><tspan fill="var(--composer-violet)"> · Aₛ</tspan><tspan fill="var(--composer-blue)"> · Ωᵥ</tspan><tspan fill="var(--composer-orange)"> · Π</tspan><tspan fill="var(--composer-red)"> · Γ</tspan></text>
 
           <line x1={playheadX} y1="28" x2={playheadX} y2="500" className="playhead-line" />
           <path d={`M ${playheadX - 6} 27 L ${playheadX + 6} 27 L ${playheadX} 36 Z`} className="playhead-head" />
@@ -99,6 +113,15 @@ export function CanonSideView({ plan, beat, onSeek }: CanonSideViewProps) {
 
 function LaneLabel({ y, title }: { y: number; title: string }) {
   return <text x="18" y={y} className="lane-label">{title}</text>;
+}
+
+function KBoundary({ y, label }: { y: number; label: string }) {
+  return (
+    <g className="k-boundary">
+      <line x1={LEFT} y1={y} x2={RIGHT} y2={y} />
+      <text x={RIGHT - 4} y={y - 4} textAnchor="end">{label}</text>
+    </g>
+  );
 }
 
 function TrajectoryPath({
@@ -117,4 +140,8 @@ function TrajectoryPath({
 
 function valueY(base: number, height: number): (value: number) => number {
   return (value) => base + height - value * height;
+}
+
+function sectionTone(index: number): string {
+  return `var(--composer-section-${index % 6})`;
 }

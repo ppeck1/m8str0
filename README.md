@@ -105,8 +105,8 @@ contract.
 | **Node Graph** | Drag-and-drop canvas (React Flow), 25+ node types across 5 categories |
 | **Audio Engine** | Web Audio API graph rebuilt on topology change; CV→AudioParam bridging at 60 fps |
 | **Step Sequencer** | Interactive step grid with inline mini-piano, live step indicator, 4 playback modes |
-| **CANON Composer** | Seeded multiscale composition planner with inspectable candidates, overrides, invariants, and scheduled polyphonic playback |
-| **CANON Views** | Transverse state cross-section plus side-on form/note/metric trajectory |
+| **CANON Composer** | Seeded, path-dependent composition planner with explicit history `H`, operational invariants, musical constraint set `K`, and inspectable candidate governance |
+| **CANON Views** | Transverse state cross-section, side-on trajectory with constraint boundaries, and sampled reachable candidate futures |
 | **Transport** | Play/Stop, BPM, loop length, loop-locked master WAV capture |
 | **Modulation** | LFO, Clock, Slew/EMA, Math, Quantize nodes all live-connect to any compatible port |
 | **CV Bus** | `PortBus` map cleared and re-evaluated every frame; zero-latency modulation |
@@ -150,11 +150,18 @@ Switch between modes via the toolbar or by pressing **ESC** (exits Perform → G
 - Choose a song from the composer library or edit its title, tonic, mode, character, tempo, length, seed, preserved goal, and invariant set.
 - **Generate changes** produces the same score whenever the same specification and seed are used.
 - **Transverse** shows the current musical/CANON cross-section, including multiscale phase rings.
-- **Side** shows form, harmony, scheduled voices, musical planes, and `Cₓ`, `Aₛ`, `Ωᵥ`, and `Π` over time.
-- Candidate cards explain three possible section transitions. Choosing another future regenerates the downstream trajectory and records the override in the patch.
+- **Side** shows form, harmony, scheduled voices, musical planes, and `Cₓ`, `Aₛ`, `Ωᵥ`, `Π`, and `Γ` over time, with dashed `K` boundaries where a relevant threshold exists.
+- Candidate cards explain three possible section transitions and six deterministically sampled next states. Choosing another future regenerates the downstream trajectory and records the override in the patch.
+- Editable invariants compile into traceable hard/soft musical constraints when a grounded measurement exists. Structural invariants remain explicitly human-reviewed instead of receiving a fabricated score.
+- `Cₓ` expands into phase, tonal, motif, energy-density, spectral, and structural components. `Aₛ` comes from the viable ratio and diversity of sampled reachable states rather than a transformation preset.
+- History `H` tracks recent motif recurrence, harmonic regions, transformations, density/tension motion, unresolved tension, register use, and rhythmic persistence.
+- Multiscale `θ` phase and `ω` cadence are independent across beat, bar, phrase, section, and form.
+- Song plans carry no UI colors or theme data. Switching songs cannot reskin Composer; all semantic colors inherit the active M8str0 theme.
 - Composer playback uses timestamped Web Audio voices with per-note attack, decay, sustain, and release envelopes rather than animation-frame note timing.
 - **Plan + MIDI** downloads the complete governed plan as `.m8composition.json` and its melody, bass, pad, and pulse voices as a standard multi-track `.mid` file.
 - **Capture WAV** plays from the beginning and records the scheduled master output in real time, including a short release tail.
+
+`K`, `H`, `θ`, and `ω` have explicit state representations. `Cₓ`, `Aₛ`, `Ωᵥ`, `Π`, and `Γ` are documented CANON-inspired musical estimators—not claims of mathematically canonical CANON variables or objective music quality. `L_P` is shown only as an educational view-observability proxy. See [`docs/CANON_COMPOSER.md`](docs/CANON_COMPOSER.md) for the exact interpretation and architecture.
 
 ### Output Panels
 
@@ -662,8 +669,9 @@ src/
 │
 ├── composition/
 │   ├── composer.ts            Seeded candidate generator, CANON assessment, score compiler
+│   ├── constraintModel.ts     Operational invariants, musical constraint set K, projection observability
 │   ├── examples.ts            Built-in song specifications
-│   └── CompositionPlayer.ts  Timestamped polyphonic Web Audio scheduler
+│   └── CompositionPlayer.ts   Timestamped polyphonic Web Audio scheduler
 │
 ├── nodes/                     Node definitions (data-only, no runtime)
 │   ├── registry.ts            allNodes array + NODE_CATEGORIES map

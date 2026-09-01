@@ -11,7 +11,9 @@ import type {
   CompositionPlan,
   CompositionSpec,
   CompositionStyle,
+  MusicalConstraint,
   MusicalMode,
+  OperationalInvariant,
   TransformationKind,
 } from '../../types/composition';
 import { CanonSideView } from './CanonSideView';
@@ -27,8 +29,9 @@ export function ComposerWorkspace() {
   const setComposition = usePatchStore((state) => state.setComposition);
 
   const initialSpec = attachment?.spec ?? copyExample(COMPOSITION_EXAMPLES[0]!);
+  const initialPlan = isCurrentPlan(attachment?.plan) ? attachment.plan : generateComposition(initialSpec, attachment?.overrides ?? {});
   const [spec, setSpec] = useState<CompositionSpec>(initialSpec);
-  const [plan, setPlan] = useState<CompositionPlan>(() => attachment?.plan ?? generateComposition(initialSpec));
+  const [plan, setPlan] = useState<CompositionPlan>(initialPlan);
   const [overrides, setOverrides] = useState<Record<string, TransformationKind>>(attachment?.overrides ?? {});
   const [playback, setPlayback] = useState<CompositionPlaybackState>(compositionPlayer.state);
   const [inspectBeat, setInspectBeat] = useState(0);
@@ -53,9 +56,10 @@ export function ComposerWorkspace() {
     audioEngine.cancelMasterRecording();
     const loadedAttachment = usePatchStore.getState().patch.composition;
     if (loadedAttachment?.plan) {
-      const needsInvariantUpgrade = !Array.isArray(loadedAttachment.spec.invariants)
+      const needsPlanUpgrade = !isCurrentPlan(loadedAttachment.plan)
+        || !Array.isArray(loadedAttachment.spec.invariants)
         || !Array.isArray(loadedAttachment.plan.spec.invariants);
-      const loadedPlan = needsInvariantUpgrade
+      const loadedPlan = needsPlanUpgrade
         ? generateComposition(loadedAttachment.spec, loadedAttachment.overrides)
         : loadedAttachment.plan;
       setSpec(loadedPlan.spec);
@@ -135,6 +139,7 @@ export function ComposerWorkspace() {
   const handleStop = () => {
     compositionPlayer.stop();
     audioEngine.cancelMasterRecording();
+    setNotice(isRecording ? 'WAV capture stopped before completion.' : 'Playback stopped at the current inspection position.');
   };
 
   const handleExport = () => {
@@ -304,7 +309,13 @@ export function ComposerWorkspace() {
               <p className="trajectory-goal">{activeDecision.trajectoryGoal}</p>
               <div className="candidate-grid">
                 {activeDecision.candidates.map((candidate) => (
-                  <CandidateCard key={candidate.id} candidate={candidate} onChoose={() => handleCandidate(activeDecision, candidate)} />
+                  <CandidateCard
+                    key={candidate.id}
+                    candidate={candidate}
+                    constraints={plan.constraints}
+                    invariants={plan.invariants}
+                    onChoose={() => handleCandidate(activeDecision, candidate)}
+                  />
                 ))}
               </div>
             </>
@@ -321,10 +332,62 @@ export function ComposerWorkspace() {
             <StateDatum label="Tension" value={currentState.tension} />
             <StateDatum label="Motif" value={currentState.motifSimilarity} />
             <StateDatum label="Headroom" value={currentState.metrics.headroom} />
+            <StateDatum label="Mismatch Γ" value={currentState.metrics.mismatchGradient} />
+            <StateDatum label="Pressure Π" value={currentState.metrics.pressure} />
           </div>
+          <div className="state-context-strip">
+            <span><b>H</b> {currentState.history.motifRecurrenceCount} recalls · {currentState.history.barsSinceMotifRecall.toFixed(1)} bars since reference</span>
+            <span><b>K</b> {currentState.constraintEvaluations.filter((item) => item.active && item.status === 'satisfied').length}/{currentState.constraintEvaluations.filter((item) => item.active).length} active boundaries clear</span>
+          </div>
+          <details className="inspector-details">
+            <summary>History H · path dependence</summary>
+            <ul>{currentState.history.summary.map((item) => <li key={item}>{item}</li>)}</ul>
+            <div className="history-facts">
+              <span>density trend <b>{signedPercent(currentState.history.densityTrend)}</b></span>
+              <span>tension trend <b>{signedPercent(currentState.history.tensionTrend)}</b></span>
+              <span>unresolved tension <b>{percent(currentState.history.unresolvedTension)}</b></span>
+              <span>register persistence <b>{percent(currentState.history.registerPersistence)}</b></span>
+            </div>
+          </details>
+          <details className="inspector-details">
+            <summary>Invariant set · constraint set K</summary>
+            <div className="invariant-list">
+              {currentState.invariantEvaluations.map((evaluation) => {
+                const invariant = plan.invariants.find((item) => item.id === evaluation.invariantId);
+                return (
+                  <div key={evaluation.invariantId} className={`status-${evaluation.status}`}>
+                    <i />
+                    <span><b>{invariant?.label ?? evaluation.invariantId}</b><small>{evaluation.note}</small></span>
+                    <strong>{evaluation.status}</strong>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="constraint-list">
+              {currentState.constraintEvaluations.filter((evaluation) => evaluation.active).map((evaluation) => (
+                <div key={evaluation.constraintId} className={`status-${evaluation.status}`}>
+                  <span>{plan.constraints.find((item) => item.id === evaluation.constraintId)?.label ?? evaluation.constraintId}</span>
+                  <strong>{evaluation.currentValue === undefined ? 'structural' : percent(evaluation.currentValue)} · {evaluation.targetLabel}</strong>
+                </div>
+              ))}
+            </div>
+          </details>
+          <details className="inspector-details">
+            <summary>Projection observability L<sub>P</sub></summary>
+            <p className="projection-intro">Each view preserves different evidence. L<sub>P</sub> is an educational omission proxy, not a universal information score.</p>
+            <div className="projection-list">
+              {plan.observability.map((projection) => (
+                <div key={projection.id}>
+                  <span>{projection.label}</span>
+                  <strong>{projection.lossEstimate === undefined ? 'qualitative' : `~${Math.round(projection.lossEstimate * 100)}% omitted`}</strong>
+                  <small>{projection.caveat}</small>
+                </div>
+              ))}
+            </div>
+          </details>
           <div className="form-strip">
             {plan.sections.map((section) => (
-              <button key={section.id} style={{ borderColor: section.color }} onClick={() => handleSeek(section.startBeat)}>
+              <button key={section.id} style={{ borderColor: `var(--composer-section-${section.visualIndex % 6})` }} onClick={() => handleSeek(section.startBeat)}>
                 <b>{section.label}</b><span>{section.transformation}</span>
               </button>
             ))}
@@ -344,22 +407,81 @@ function SummaryStat({ value, label }: { value: string; label: string }) {
   return <div><strong>{value}</strong><span>{label}</span></div>;
 }
 
-function CandidateCard({ candidate, onChoose }: { candidate: CandidateTransition; onChoose: () => void }) {
+function CandidateCard({
+  candidate, constraints, invariants, onChoose,
+}: {
+  candidate: CandidateTransition;
+  constraints: MusicalConstraint[];
+  invariants: OperationalInvariant[];
+  onChoose: () => void;
+}) {
+  const hardInvalid = candidate.constraintEvaluations.some((evaluation) => evaluation.hardViolation);
   return (
-    <article className={candidate.selected ? 'candidate-card selected' : 'candidate-card'}>
+    <article className={`${candidate.selected ? 'candidate-card selected' : 'candidate-card'}${hardInvalid ? ' hard-invalid' : ''}`}>
       <div className="candidate-title"><div><span>{candidate.transformation}</span><h3>{candidate.label}</h3></div><strong>{Math.round(candidate.score * 100)}</strong></div>
       <p>{candidate.description}</p>
+      <FutureCone candidate={candidate} />
       <div className="candidate-metrics">
         <MiniMetric label="Cₓ" value={candidate.metrics.coherence} />
         <MiniMetric label="Aₛ" value={candidate.metrics.accessibleFutures} />
         <MiniMetric label="Ωᵥ" value={candidate.metrics.headroom} />
         <MiniMetric label="Π" value={candidate.metrics.pressure} />
+        <MiniMetric label="Γ" value={candidate.metrics.mismatchGradient} />
       </div>
-      {candidate.corrections.map((correction) => <small key={correction}>↳ {correction}</small>)}
-      {candidate.violations.map((violation) => <small className="violation" key={violation}>! {violation}</small>)}
-      <button onClick={onChoose} disabled={candidate.selected}>{candidate.selected ? 'Selected trajectory' : 'Use this future'}</button>
+      <details className="candidate-details">
+        <summary>Inspect musical change and K</summary>
+        <DetailGroup label="What changes" items={candidate.changed} />
+        <DetailGroup label="Why proposed" items={candidate.rationale} />
+        <div className="candidate-invariants">
+          <b>Invariant effects</b>
+          {candidate.invariantEffects.map((effect) => (
+            <span key={effect.invariantId} className={`status-${effect.status}`}>
+              {invariants.find((item) => item.id === effect.invariantId)?.label ?? effect.invariantId}
+              <i>{effect.status}</i>
+            </span>
+          ))}
+        </div>
+        <div className="candidate-constraints">
+          <b>Constraint proximity</b>
+          {candidate.constraintEvaluations.filter((evaluation) => evaluation.active && evaluation.status !== 'satisfied').map((evaluation) => (
+            <span key={evaluation.constraintId} className={`status-${evaluation.status}`}>
+              {constraints.find((item) => item.id === evaluation.constraintId)?.label ?? evaluation.constraintId}
+              <i>{evaluation.currentValue === undefined ? 'structural' : percent(evaluation.currentValue)} · {evaluation.targetLabel}</i>
+            </span>
+          ))}
+          {candidate.constraintEvaluations.every((evaluation) => !evaluation.active || evaluation.status === 'satisfied') && <em>All active boundaries have clear margin.</em>}
+        </div>
+        <div className="metric-deltas">
+          <b>Change from current state</b>
+          <span>Cₓ {signedPercent(candidate.metricDeltas.coherence)}</span>
+          <span>Aₛ {signedPercent(candidate.metricDeltas.accessibleFutures)}</span>
+          <span>Ωᵥ {signedPercent(candidate.metricDeltas.headroom)}</span>
+          <span>Π {signedPercent(candidate.metricDeltas.pressure)}</span>
+          <span>Γ {signedPercent(candidate.metricDeltas.mismatchGradient)}</span>
+        </div>
+      </details>
+      {candidate.corrections.slice(0, 1).map((correction) => <small key={correction}>↳ {correction}</small>)}
+      {candidate.violations.slice(0, 1).map((violation) => <small className="violation" key={violation}>! {violation}</small>)}
+      <button onClick={onChoose} disabled={candidate.selected}>{candidate.selected ? 'Selected trajectory' : hardInvalid ? 'Override outside K' : 'Use this future'}</button>
     </article>
   );
+}
+
+function FutureCone({ candidate }: { candidate: CandidateTransition }) {
+  return (
+    <div className="future-cone" aria-label={`${candidate.futureSpace.viable} viable and ${candidate.futureSpace.constrainedOut} constrained-out sampled futures`}>
+      <span className="future-origin" />
+      <i />
+      <div>
+        {candidate.futureSpace.nodes.map((node) => <b key={node.id} className={node.viable ? 'viable' : 'outside'} title={`${node.transformation} ${node.variant + 1}: ${node.viable ? 'inside K' : 'outside K'}`} />)}
+      </div>
+      <small>{candidate.futureSpace.viable}/{candidate.futureSpace.total} viable · {Math.round(candidate.futureSpace.diversity * 100)}% diversity</small>
+    </div>
+  );
+}
+
+function DetailGroup({ label, items }: { label: string; items: string[] }) {
+  return <div className="detail-group"><b>{label}</b><ul>{items.map((item) => <li key={item}>{item}</li>)}</ul></div>;
 }
 
 function MiniMetric({ label, value }: { label: string; value: number }) {
@@ -368,6 +490,26 @@ function MiniMetric({ label, value }: { label: string; value: number }) {
 
 function StateDatum({ label, value }: { label: string; value: number }) {
   return <div><span>{label}</span><strong>{Math.round(value * 100)}</strong><i><b style={{ width: `${value * 100}%` }} /></i></div>;
+}
+
+function isCurrentPlan(plan: CompositionPlan | undefined): plan is CompositionPlan {
+  return Boolean(
+    plan
+    && plan.schemaVersion === 'm8str0.plan.v2'
+    && Array.isArray(plan.constraints)
+    && Array.isArray(plan.invariants)
+    && Array.isArray(plan.phrases)
+    && plan.states[0]?.metrics?.coherenceComponents,
+  );
+}
+
+function percent(value: number): string {
+  return `${Math.round(value * 100)}%`;
+}
+
+function signedPercent(value: number): string {
+  const points = Math.round(value * 100);
+  return `${points > 0 ? '+' : ''}${points}pp`;
 }
 
 function formatBeat(beat: number, beatsPerBar: number): string {
