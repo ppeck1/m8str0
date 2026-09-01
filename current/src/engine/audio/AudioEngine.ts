@@ -6,12 +6,33 @@
 
 import { AudioNodeFactory, type AudioNodeBundle } from './AudioNodeFactory';
 import { Governor } from './Governor';
+import { encodeWav16Stereo, mergeFloatChunks } from './wavEncoder';
 import type { PatchJSON, Edge } from '../../types/patch';
 import type { GovernorState } from '../../types/engine';
 
 type TopologyChangeCallback = () => void;
 type GovernorCallback = (state: GovernorState, flipped: string[]) => void;
 type RMSCallback = (rms: number) => void;
+
+export interface MasterRecordingOptions {
+  bars: number;
+  bpm: number;
+  beatsPerBar: number;
+  startAtTime?: number;
+  tailSeconds?: number;
+  fileStem?: string;
+}
+
+export interface MasterRecordingResult {
+  blob: Blob;
+  fileName: string;
+  peak: number;
+  clippedSamples: number;
+  durationSeconds: number;
+  sampleRate: number;
+  bars: number;
+  bpm: number;
+}
 
 function hashTopology(patch: PatchJSON): string {
   const keys = Object.keys(patch.nodes).sort();
@@ -36,6 +57,7 @@ export class AudioEngine {
   // Master output chain
   private masterGain: GainNode | null = null;
   private masterAnalyser: AnalyserNode | null = null;
+  private activeRecording: { cancel: () => void } | null = null;
 
   // State tracking
   private lastTopologyHash = '';
@@ -78,12 +100,16 @@ export class AudioEngine {
   }
 
   async stop(): Promise<void> {
+    this.activeRecording?.cancel();
     this.stopMetricsLoop();
     this.disposeAll();
     if (this.ctx) {
       await this.ctx.close();
       this.ctx = null;
     }
+    // A future AudioContext needs fresh node bundles even when the patch
+    // topology itself has not changed.
+    this.lastTopologyHash = '';
   }
 
   isRunning(): boolean {
@@ -92,6 +118,125 @@ export class AudioEngine {
 
   getContext(): AudioContext | null { return this.ctx; }
   getMasterAnalyser(): AnalyserNode | null { return this.masterAnalyser; }
+  /** Stable master input for composition voices rendered above the patch graph. */
+  getCompositionDestination(): AudioNode | null { return this.masterGain; }
+  isRecording(): boolean { return this.activeRecording !== null; }
+  cancelMasterRecording(): void { this.activeRecording?.cancel(); }
+
+  recordMasterLoop(options: MasterRecordingOptions): Promise<MasterRecordingResult> {
+    if (!this.ctx || !this.masterGain) {
+      return Promise.reject(new Error('Audio engine is not running'));
+    }
+    if (this.activeRecording) {
+      return Promise.reject(new Error('A master recording is already in progress'));
+    }
+
+    const ctx = this.ctx;
+    const masterGain = this.masterGain;
+    const sampleRate = ctx.sampleRate;
+    const bars = Math.max(1, Math.round(options.bars));
+    const bpm = Math.max(20, options.bpm);
+    const beatsPerBar = Math.max(1, Math.round(options.beatsPerBar));
+    const tailSeconds = Math.max(0, options.tailSeconds ?? 0);
+    const captureSeconds = bars * beatsPerBar * 60 / bpm + tailSeconds;
+    const startAt = Math.max(ctx.currentTime, options.startAtTime ?? ctx.currentTime);
+    const endAt = startAt + captureSeconds;
+    const processor = ctx.createScriptProcessor(4096, 2, 2);
+    const silentSink = ctx.createGain();
+    silentSink.gain.value = 0;
+
+    const leftChunks: Float32Array[] = [];
+    const rightChunks: Float32Array[] = [];
+    let frameCount = 0;
+    let peak = 0;
+    let clippedSamples = 0;
+    let settled = false;
+
+    return new Promise((resolve, reject) => {
+      const cleanup = () => {
+        processor.onaudioprocess = null;
+        try { masterGain.disconnect(processor); } catch { /* ignore */ }
+        try { processor.disconnect(); } catch { /* ignore */ }
+        try { silentSink.disconnect(); } catch { /* ignore */ }
+        this.activeRecording = null;
+      };
+
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        const left = mergeFloatChunks(leftChunks, frameCount);
+        const right = mergeFloatChunks(rightChunks, frameCount);
+        resolve({
+          blob: encodeWav16Stereo(left, right, sampleRate),
+          fileName: `${sanitizeFileStem(options.fileStem ?? 'm8str0_master')}_${bars}bars_${bpm}bpm.wav`,
+          peak,
+          clippedSamples,
+          durationSeconds: frameCount / sampleRate,
+          sampleRate,
+          bars,
+          bpm,
+        });
+      };
+
+      processor.onaudioprocess = (event) => {
+        const input = event.inputBuffer;
+        const bufferStart = event.playbackTime;
+        const bufferEnd = bufferStart + input.length / sampleRate;
+
+        if (bufferEnd <= startAt) return;
+        if (bufferStart >= endAt) {
+          finish();
+          return;
+        }
+
+        const startFrame = Math.max(0, Math.ceil((startAt - bufferStart) * sampleRate));
+        const endFrame = Math.min(input.length, Math.floor((endAt - bufferStart) * sampleRate));
+        const frames = Math.max(0, endFrame - startFrame);
+        if (frames === 0) return;
+
+        const inputLeft = input.getChannelData(0);
+        const inputRight = input.numberOfChannels > 1 ? input.getChannelData(1) : inputLeft;
+        const left = new Float32Array(frames);
+        const right = new Float32Array(frames);
+
+        for (let i = 0; i < frames; i++) {
+          const l = inputLeft[startFrame + i] ?? 0;
+          const r = inputRight[startFrame + i] ?? l;
+          left[i] = l;
+          right[i] = r;
+          const absL = Math.abs(l);
+          const absR = Math.abs(r);
+          peak = Math.max(peak, absL, absR);
+          if (absL >= 0.999) clippedSamples += 1;
+          if (absR >= 0.999) clippedSamples += 1;
+        }
+
+        leftChunks.push(left);
+        rightChunks.push(right);
+        frameCount += frames;
+
+        if (bufferEnd >= endAt) finish();
+      };
+
+      try {
+        masterGain.connect(processor);
+        processor.connect(silentSink);
+        silentSink.connect(ctx.destination);
+        this.activeRecording = {
+          cancel: () => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            reject(new Error('Recording cancelled'));
+          },
+        };
+      } catch (err) {
+        cleanup();
+        reject(err);
+      }
+    });
+  }
 
   // ── Patch sync ────────────────────────────────────────────────────────────
 
@@ -289,6 +434,10 @@ export class AudioEngine {
       }, 500);
     }
   }
+}
+
+function sanitizeFileStem(value: string): string {
+  return value.trim().replace(/[^a-z0-9_-]+/gi, '_').replace(/^_+|_+$/g, '').toLowerCase() || 'm8str0_master';
 }
 
 // Singleton

@@ -20,7 +20,8 @@ export function topologicalSort(patch: PatchJSON): string[] {
     if (!edge.enabled) continue;
     const { nodeId: from } = edge.from;
     const { nodeId: to   } = edge.to;
-    if (!inDegree[to] !== undefined) inDegree[to] = 0;
+    if (inDegree[to] === undefined) inDegree[to] = 0;
+    if (adj[from] === undefined) adj[from] = [];
     adj[from].push(to);
     inDegree[to] = (inDegree[to] ?? 0) + 1;
   }

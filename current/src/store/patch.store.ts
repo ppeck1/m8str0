@@ -7,6 +7,7 @@ import { subscribeWithSelector } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import { v4 as uuidv4 } from 'uuid';
 import type { PatchJSON, NodeInstance, Edge, TransportConfig, ThemeVars, ParamValue } from '../types/patch';
+import type { CompositionAttachment } from '../types/composition';
 
 // ── Default theme ────────────────────────────────────────────────────────────
 export const DEFAULT_THEME: ThemeVars = {
@@ -80,7 +81,7 @@ function makeDefaultPatch(): PatchJSON {
   });
 
   return {
-    version: '1.0',
+    version: '1.1',
     id: uuidv4(),
     name: 'Prismatic Flow',
     createdAt: now,
@@ -209,6 +210,9 @@ interface PatchStore {
   // Transport
   setTransport: (t: Partial<TransportConfig>) => void;
 
+  // Composition
+  setComposition: (composition: CompositionAttachment | undefined) => void;
+
   // Theme
   setThemeVar: (key: keyof ThemeVars, value: string) => void;
 
@@ -309,6 +313,14 @@ export const usePatchStore = create<PatchStore>()(
         if (s.patch.transport.loopBeats > s.patch.transport.maxBeats) {
           s.patch.transport.loopBeats = s.patch.transport.maxBeats;
         }
+        s.isDirty = true;
+      }),
+
+      // ── Composition ──────────────────────────────────────────────────────
+      setComposition: (composition) => set((s) => {
+        s.patch.version = '1.1';
+        s.patch.composition = composition;
+        s.patch.modifiedAt = new Date().toISOString();
         s.isDirty = true;
       }),
 

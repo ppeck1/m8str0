@@ -15,27 +15,28 @@
 1. [What is M8str0?](#what-is-m8str0)
 2. [Repository Structure](#repository-structure)
 3. [Quick Start](#quick-start)
-4. [Feature Overview](#feature-overview)
-5. [Interface Guide](#interface-guide)
-6. [Node Registry & Variable Map](#node-registry--variable-map)
+4. [Score And WAV Export](#score-and-wav-export)
+5. [Feature Overview](#feature-overview)
+6. [Interface Guide](#interface-guide)
+7. [Node Registry & Variable Map](#node-registry--variable-map)
    - [Signal Types (Port Kinds)](#signal-types-port-kinds)
    - [Input Nodes](#input-nodes)
    - [Audio Nodes](#audio-nodes)
    - [Control Nodes](#control-nodes)
    - [Visual Output Nodes](#visual-output-nodes)
    - [Vision Nodes](#vision-nodes)
-7. [Patch Format](#patch-format)
-8. [Sample Patches](#sample-patches)
-9. [Architecture](#architecture)
-10. [Privacy](#privacy)
-11. [Contributing](#contributing)
-12. [License](#license)
+8. [Patch Format](#patch-format)
+9. [Sample Patches](#sample-patches)
+10. [Architecture](#architecture)
+11. [Privacy](#privacy)
+12. [Contributing](#contributing)
+13. [License](#license)
 
 ---
 
 ## What is M8str0?
 
-M8str0 is a **node-graph synthesiser and visual performance tool** that runs entirely in the browser using the Web Audio API and WebGL2. There is no backend, no account, and nothing leaves your machine.
+M8str0 is a **node-graph synthesiser, visual performance tool, and constraint-governed composer** that runs entirely in the browser using the Web Audio API and WebGL2. There is no backend, no account, and nothing leaves your machine.
 
 You build instruments by dragging nodes onto a canvas and connecting their ports with cables. A **Sequencer** can drive an **Oscillator**'s pitch; an **LFO** can modulate a **Filter**'s cutoff; a **Face Analyser** can map your smile to a reverb mix. The same CV bus that controls audio simultaneously drives real-time WebGL2 visuals.
 
@@ -82,6 +83,21 @@ npm run build
 
 ---
 
+## Score And WAV Export
+
+M8str0 includes a general export lane for agent-assisted music authoring. Use
+`Score` to export a deterministic `.m8score.json` audit file plus a standard
+`.mid` file from direct `Sequencer.out_value -> Oscillator.in_freq` voices.
+Use `Record WAV` to capture a loop-locked stereo master from the transport
+grid, and use `Export` separately to preserve the source `.m8patch`.
+
+The bundled `Coheronia Adaptive Suite` remains a sample patch and example
+target contract, but M8str0 is not a Coheronia runtime dependency. See
+[`EXPORTS.md`](EXPORTS.md) for the current score, MIDI, and WAV capture
+contract.
+
+---
+
 ## Feature Overview
 
 | Area | What you get |
@@ -89,7 +105,9 @@ npm run build
 | **Node Graph** | Drag-and-drop canvas (React Flow), 25+ node types across 5 categories |
 | **Audio Engine** | Web Audio API graph rebuilt on topology change; CV→AudioParam bridging at 60 fps |
 | **Step Sequencer** | Interactive step grid with inline mini-piano, live step indicator, 4 playback modes |
-| **Transport** | Play/Stop/Record, BPM, loop points, branch-based history |
+| **CANON Composer** | Seeded multiscale composition planner with inspectable candidates, overrides, invariants, and scheduled polyphonic playback |
+| **CANON Views** | Transverse state cross-section plus side-on form/note/metric trajectory |
+| **Transport** | Play/Stop, BPM, loop length, loop-locked master WAV capture |
 | **Modulation** | LFO, Clock, Slew/EMA, Math, Quantize nodes all live-connect to any compatible port |
 | **CV Bus** | `PortBus` map cleared and re-evaluated every frame; zero-latency modulation |
 | **Visuals** | Four independent WebGL2 panels: Expression, Waveform, Kaleidoscope, Composite |
@@ -100,7 +118,8 @@ npm run build
 | **Vision** | Webcam capture + MediaPipe face tracking → 5 biometric CV outputs |
 | **Themes** | Per-patch HSL colour palette applied to every CSS variable live |
 | **Persistence** | IndexedDB autosave, branch snapshots, JSON export/import |
-| **Samples** | 4 built-in sample patches (Clair de Lune, Aurora, Clockwork, Drift) |
+| **Samples** | 5 built-in sample patches including the Coheronia Adaptive Suite |
+| **Song Library** | 4 generated examples: Glass Harbor, Ember Circuit, Quiet Orbit, and Violet Nocturne |
 | **Perform Mode** | Minimal UI — dock panels fill the screen, graph hidden, ESC to return |
 
 ---
@@ -114,6 +133,7 @@ Switch between modes via the toolbar or by pressing **ESC** (exits Perform → G
 | Mode | Description |
 |---|---|
 | **⬡ Graph** | Full editor — palette, node canvas, output panels, event/branch history |
+| **⌁ Composer** | Define a goal and invariants, generate a seeded score, compare candidate futures, and inspect both CANON orientations |
 | **▦ Dock** | Canvas dimmed in background, output panels in focus for arrangement |
 | **◉ Perform** | Palette and graph hidden; output panels expand to fill all available space |
 
@@ -124,6 +144,17 @@ Switch between modes via the toolbar or by pressing **ESC** (exits Perform → G
 - **Delete** a node or edge by selecting it and pressing `Delete`.
 - **Snap** is on by default (10 × 10 grid).
 - The **MiniMap** (bottom-right of canvas) shows a zoomed-out overview; node colours match their category.
+
+### CANON Composer
+
+- Choose a song from the composer library or edit its title, tonic, mode, character, tempo, length, seed, preserved goal, and invariant set.
+- **Generate changes** produces the same score whenever the same specification and seed are used.
+- **Transverse** shows the current musical/CANON cross-section, including multiscale phase rings.
+- **Side** shows form, harmony, scheduled voices, musical planes, and `Cₓ`, `Aₛ`, `Ωᵥ`, and `Π` over time.
+- Candidate cards explain three possible section transitions. Choosing another future regenerates the downstream trajectory and records the override in the patch.
+- Composer playback uses timestamped Web Audio voices with per-note attack, decay, sustain, and release envelopes rather than animation-frame note timing.
+- **Plan + MIDI** downloads the complete governed plan as `.m8composition.json` and its melody, bass, pad, and pulse voices as a standard multi-track `.mid` file.
+- **Capture WAV** plays from the beginning and records the scheduled master output in real time, including a short release tail.
 
 ### Output Panels
 
@@ -139,12 +170,12 @@ The **Outputs** dock on the right has four panels in a resizable 2 × 2 grid:
 
 | Control | Description |
 |---|---|
-| ▶ Play | Starts the AudioContext and global clock |
-| ■ Stop | Stops transport; resets sequencer positions |
-| ⏺ Record | Arms event recording (branch-level) |
+| Play | Starts the AudioContext and global clock |
+| Stop | Stops transport; resets sequencer positions |
 | BPM field | Master tempo; affects Clock nodes and Sequencer rate |
-| Loop toggle | Enables loop-point playback |
-| Loop start / end | Set loop region in beats |
+| Loop field | Sets loop length in beats |
+| Bars / Tail | Sets master WAV capture length and optional tail |
+| Record WAV | Records the master output from beat 0 or the next bar boundary and downloads a stereo WAV |
 
 ### Toolbar
 
@@ -153,6 +184,7 @@ The **Outputs** dock on the right has four panels in a resizable 2 × 2 grid:
 | **New** | Clears the patch (confirms if unsaved changes exist) |
 | **Save Branch** | Prompts for a label, saves a named snapshot to IndexedDB |
 | **Export** | Downloads the current patch as a `.m8patch` JSON file |
+| **Score** | Downloads M8str0 score audit JSON plus standard MIDI |
 | **Import** | Opens a file picker to load a `.m8patch` file |
 | **♪ Samples ▾** | Dropdown of built-in example patches |
 | **Theme** | Opens the palette editor — adjust accent colours live |
@@ -565,8 +597,8 @@ Patches are saved as `.m8patch` files (renamed JSON). The schema is defined in `
 {
   "id": "uuid-v4",
   "name": "My Patch",
-  "version": "0.1.0",
-  "bpm": 120,
+  "version": "1.1",
+  "transport": { "bpm": 120, "loopBeats": 32, "timeSignature": [4, 4] },
   "nodes": {
     "<nodeId>": {
       "id": "<nodeId>",
@@ -588,9 +620,12 @@ Patches are saved as `.m8patch` files (renamed JSON). The schema is defined in `
     }
   ],
   "theme": { /* HSL palette key–value pairs */ },
-  "palettes": { /* per-panel colour overrides */ }
+  "palettes": { /* per-panel colour overrides */ },
+  "composition": { /* optional m8str0.composition.v1 spec + generated plan */ }
 }
 ```
+
+Version `1.0` patches are migrated in memory to the additive `1.1` shape when loaded. Node parameter records remain open so archived and custom nodes are not discarded by migration.
 
 ---
 
@@ -598,6 +633,7 @@ Patches are saved as `.m8patch` files (renamed JSON). The schema is defined in `
 
 | File | BPM | Description |
 |---|---|---|
+| `coheronia-adaptive-suite.m8patch` | 72 | Example 16-bar, 4/4, D Dorian-compatible foundation, hearth, and motion voices for score JSON/MIDI export. |
 | `clair-de-lune.m8patch` | 54 | Debussy-inspired melody in D♭ major. Sine oscillator through hall reverb. Blue palette. |
 | `aurora.m8patch` | 72 | Slow C pentatonic arpeggios. Triangle oscillator through pad reverb. Green palette. |
 | `clockwork.m8patch` | 132 | Fast A minor sequence. Sawtooth through delay and filter. Amber palette. |
@@ -605,13 +641,15 @@ Patches are saved as `.m8patch` files (renamed JSON). The schema is defined in `
 
 Load them from **♪ Samples ▾** in the toolbar, or by importing the files from `public/`.
 
+Composer songs are separate from graph patches. Open **⌁ Composer** and use its **Song library** to audition Glass Harbor, Ember Circuit, Quiet Orbit, or Violet Nocturne.
+
 ---
 
 ## Architecture
 
 ```
 src/
-├── App.tsx                    Root layout (Toolbar | TransportBar | Graph | Dock)
+├── App.tsx                    Root layout (Toolbar | Graph/Composer/Dock/Perform)
 ├── main.tsx                   React entry point
 │
 ├── types/                     Shared TypeScript interfaces
@@ -619,7 +657,13 @@ src/
 │   ├── nodes.ts               NodeDefinition, PortDef, ParamDef
 │   ├── engine.ts              EngineState (RMS, Governor, webcam/face state)
 │   ├── transport.ts           TransportState
+│   ├── composition.ts         Musical state, CANON decisions, score events, saved plan
 │   └── events.ts              EventEntry, BranchSnapshot
+│
+├── composition/
+│   ├── composer.ts            Seeded candidate generator, CANON assessment, score compiler
+│   ├── examples.ts            Built-in song specifications
+│   └── CompositionPlayer.ts  Timestamped polyphonic Web Audio scheduler
 │
 ├── nodes/                     Node definitions (data-only, no runtime)
 │   ├── registry.ts            allNodes array + NODE_CATEGORIES map
@@ -633,7 +677,7 @@ src/
 ├── store/                     Zustand stores
 │   ├── patch.store.ts         Source of truth for PatchJSON + dirty flag
 │   ├── engine.store.ts        RMS, Governor state, webcam/face state
-│   ├── transport.store.ts     Play/Stop/Record/BPM/loop
+│   ├── transport.store.ts     Play/Stop/BPM/loop
 │   └── events.store.ts        Event log + branch history
 │
 ├── engine/
@@ -659,6 +703,7 @@ src/
 │
 ├── components/
 │   ├── toolbar/               Toolbar, ThemeControl
+│   ├── composer/              Composer workspace + transverse and side CANON views
 │   ├── transport/             TransportBar
 │   ├── graph/
 │   │   ├── PatchEditor.tsx    ReactFlow canvas, drag-drop, edge validation
@@ -678,6 +723,7 @@ src/
 │   ├── db.ts                  Dexie/IndexedDB schema
 │   ├── autosave.ts            Debounced autosave on patch change
 │   ├── history.ts             Branch snapshot save/load
+│   ├── patchSchema.ts         Patch envelope validation + 1.0 → 1.1 migration
 │   └── patchIO.ts             JSON export (download) and import (file picker)
 │
 ├── transport/

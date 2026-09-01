@@ -26,6 +26,7 @@ desktop.ini
 
 # ── Claude Code session data ──────────────────────────────────────────────────
 .claude/
+.project/
 
 # ── Electron build output ─────────────────────────────────────────────────────
 release/

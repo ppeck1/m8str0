@@ -1,0 +1,204 @@
+{
+  "version": "1.0",
+  "id": "00000000-0000-4000-a000-coheronia001",
+  "name": "Coheronia Adaptive Suite",
+  "createdAt": "2026-07-10T00:00:00.000Z",
+  "modifiedAt": "2026-07-10T00:00:00.000Z",
+  "transport": {
+    "bpm": 72,
+    "loopBeats": 64,
+    "maxBeats": 720,
+    "timeSignature": [4, 4],
+    "segments": [
+      { "id": "phrase-1", "startBeat": 0, "lengthBeats": 16, "label": "Bars 1-4" },
+      { "id": "phrase-2", "startBeat": 16, "lengthBeats": 16, "label": "Bars 5-8" },
+      { "id": "phrase-3", "startBeat": 32, "lengthBeats": 16, "label": "Bars 9-12" },
+      { "id": "phrase-4", "startBeat": 48, "lengthBeats": 16, "label": "Bars 13-16" }
+    ],
+    "quantize": "1/16"
+  },
+  "nodes": {
+    "seq-foundation": {
+      "id": "seq-foundation",
+      "type": "Sequencer",
+      "label": "Stem foundation",
+      "params": {
+        "steps": 16,
+        "length": 16,
+        "rate": 0.25,
+        "mode": "forward",
+        "step_0": 146.832,
+        "step_1": 146.832,
+        "step_2": 220.0,
+        "step_3": 220.0,
+        "step_4": 174.614,
+        "step_5": 174.614,
+        "step_6": 220.0,
+        "step_7": 220.0,
+        "step_8": 130.813,
+        "step_9": 130.813,
+        "step_10": 195.998,
+        "step_11": 195.998,
+        "step_12": 146.832,
+        "step_13": 146.832,
+        "step_14": 220.0,
+        "step_15": 146.832
+      },
+      "ui": { "x": 60, "y": 80, "collapsed": false }
+    },
+    "seq-hearth": {
+      "id": "seq-hearth",
+      "type": "Sequencer",
+      "label": "Stem hearth motif",
+      "params": {
+        "steps": 16,
+        "length": 16,
+        "rate": 0.5,
+        "mode": "forward",
+        "step_0": 293.665,
+        "step_1": 349.228,
+        "step_2": 440.0,
+        "step_3": 523.251,
+        "step_4": 493.883,
+        "step_5": 440.0,
+        "step_6": 349.228,
+        "step_7": 293.665,
+        "step_8": 329.628,
+        "step_9": 391.995,
+        "step_10": 440.0,
+        "step_11": 587.33,
+        "step_12": 523.251,
+        "step_13": 440.0,
+        "step_14": 349.228,
+        "step_15": 293.665
+      },
+      "ui": { "x": 60, "y": 360, "collapsed": false }
+    },
+    "seq-motion": {
+      "id": "seq-motion",
+      "type": "Sequencer",
+      "label": "Stem motion pulse",
+      "params": {
+        "steps": 16,
+        "length": 16,
+        "rate": 2,
+        "mode": "forward",
+        "step_0": 587.33,
+        "step_1": 0.001,
+        "step_2": 659.255,
+        "step_3": 0.001,
+        "step_4": 698.456,
+        "step_5": 0.001,
+        "step_6": 659.255,
+        "step_7": 0.001,
+        "step_8": 587.33,
+        "step_9": 0.001,
+        "step_10": 523.251,
+        "step_11": 0.001,
+        "step_12": 440.0,
+        "step_13": 0.001,
+        "step_14": 493.883,
+        "step_15": 0.001
+      },
+      "ui": { "x": 60, "y": 640, "collapsed": false }
+    },
+    "osc-foundation": {
+      "id": "osc-foundation",
+      "type": "Oscillator",
+      "label": "Foundation drone",
+      "params": { "frequency": 0.001, "shape": "triangle", "detune": 0 },
+      "ui": { "x": 380, "y": 80, "collapsed": false }
+    },
+    "osc-hearth": {
+      "id": "osc-hearth",
+      "type": "Oscillator",
+      "label": "Hearth voice",
+      "params": { "frequency": 0.001, "shape": "sine", "detune": 0 },
+      "ui": { "x": 380, "y": 360, "collapsed": false }
+    },
+    "osc-motion": {
+      "id": "osc-motion",
+      "type": "Oscillator",
+      "label": "Work pulse",
+      "params": { "frequency": 0.001, "shape": "square", "detune": 0 },
+      "ui": { "x": 380, "y": 640, "collapsed": false }
+    },
+    "gain-foundation": {
+      "id": "gain-foundation",
+      "type": "Gain",
+      "label": "Foundation level",
+      "params": { "gain": 0.22 },
+      "ui": { "x": 620, "y": 80, "collapsed": false }
+    },
+    "gain-hearth": {
+      "id": "gain-hearth",
+      "type": "Gain",
+      "label": "Hearth level",
+      "params": { "gain": 0.18 },
+      "ui": { "x": 620, "y": 360, "collapsed": false }
+    },
+    "gain-motion": {
+      "id": "gain-motion",
+      "type": "Gain",
+      "label": "Motion level",
+      "params": { "gain": 0.08 },
+      "ui": { "x": 620, "y": 640, "collapsed": false }
+    },
+    "wave-suite": {
+      "id": "wave-suite",
+      "type": "WaveformOut",
+      "label": "Suite monitor",
+      "params": {
+        "lineWidth": 2,
+        "gain": 1,
+        "fftSize": "2048",
+        "smoothing": 0.82,
+        "color_1": "#c89b4f",
+        "color_2": "#e0d9b8",
+        "color_3": "#7f8f7a"
+      },
+      "ui": { "x": 900, "y": 260, "collapsed": false }
+    },
+    "expr-suite": {
+      "id": "expr-suite",
+      "type": "ExpressionOut",
+      "label": "Coherence field",
+      "params": { "resolution": "medium", "speed": 0.28, "complexity": 0.45, "decay": 0.988 },
+      "ui": { "x": 900, "y": 520, "collapsed": false }
+    }
+  },
+  "edges": [
+    { "id": "e-foundation-pitch", "from": { "nodeId": "seq-foundation", "portId": "out_value" }, "to": { "nodeId": "osc-foundation", "portId": "in_freq" }, "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": ["coheronia:foundation"] },
+    { "id": "e-hearth-pitch", "from": { "nodeId": "seq-hearth", "portId": "out_value" }, "to": { "nodeId": "osc-hearth", "portId": "in_freq" }, "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": ["coheronia:hearth"] },
+    { "id": "e-motion-pitch", "from": { "nodeId": "seq-motion", "portId": "out_value" }, "to": { "nodeId": "osc-motion", "portId": "in_freq" }, "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": ["coheronia:motion"] },
+    { "id": "e-foundation-level", "from": { "nodeId": "osc-foundation", "portId": "out_signal" }, "to": { "nodeId": "gain-foundation", "portId": "in_signal" }, "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": [] },
+    { "id": "e-hearth-level", "from": { "nodeId": "osc-hearth", "portId": "out_signal" }, "to": { "nodeId": "gain-hearth", "portId": "in_signal" }, "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": [] },
+    { "id": "e-motion-level", "from": { "nodeId": "osc-motion", "portId": "out_signal" }, "to": { "nodeId": "gain-motion", "portId": "in_signal" }, "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": [] },
+    { "id": "e-foundation-wave", "from": { "nodeId": "gain-foundation", "portId": "out_signal" }, "to": { "nodeId": "wave-suite", "portId": "in_signal" }, "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": [] },
+    { "id": "e-hearth-wave", "from": { "nodeId": "gain-hearth", "portId": "out_signal" }, "to": { "nodeId": "wave-suite", "portId": "in_signal_2" }, "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": [] },
+    { "id": "e-motion-wave", "from": { "nodeId": "gain-motion", "portId": "out_signal" }, "to": { "nodeId": "wave-suite", "portId": "in_signal_3" }, "enabled": true, "gain": 1.0, "polarity": 1, "slewMs": 0, "tags": [] },
+    { "id": "e-hearth-color", "from": { "nodeId": "seq-hearth", "portId": "out_step" }, "to": { "nodeId": "expr-suite", "portId": "in_color" }, "enabled": true, "gain": 0.0625, "polarity": 1, "slewMs": 20, "tags": [] },
+    { "id": "e-motion-energy", "from": { "nodeId": "seq-motion", "portId": "out_gate" }, "to": { "nodeId": "expr-suite", "portId": "in_energy" }, "enabled": true, "gain": 0.4, "polarity": 1, "slewMs": 80, "tags": [] }
+  ],
+  "dock": { "panels": [] },
+  "theme": {
+    "--bg": "#080a0d",
+    "--surface": "#141717",
+    "--surface-2": "#1e2421",
+    "--accent-1": "#b88a3d",
+    "--accent-2": "#7f9d8a",
+    "--node-audio": "#c89b4f",
+    "--node-control": "#6f9eb2",
+    "--node-visual": "#c0c8a4",
+    "--node-input": "#d8c46d",
+    "--text": "#ece7d6",
+    "--text-dim": "#9b9a87",
+    "--border": "#333a33",
+    "--warn": "#d79a33",
+    "--critical": "#d96045"
+  },
+  "palettes": {
+    "waveform": { "mode": "gradient", "colorA": "#c89b4f", "colorB": "#7f9d8a" },
+    "expression": { "mode": "gradient", "colorA": "#3a4538", "colorB": "#c0c8a4" }
+  }
+}

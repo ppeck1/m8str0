@@ -5,6 +5,7 @@
 import { useEventsStore } from '../../store/events.store';
 import { usePatchStore } from '../../store/patch.store';
 import { revertToBranch } from '../../persistence/history';
+import { normalizePatch } from '../../persistence/patchSchema';
 
 export function BranchHistory() {
   const branches       = useEventsStore((s) => s.branches);
@@ -14,7 +15,7 @@ export function BranchHistory() {
   const handleRevert = async (branchId: string) => {
     const patch = await revertToBranch(branchId);
     if (patch) {
-      loadPatch(patch);
+      loadPatch(normalizePatch(patch));
     }
   };
 

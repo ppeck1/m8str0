@@ -26,6 +26,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "test:composer": "node scripts/run-composer-check.mjs",
     "preview": "vite preview",
     "electron:build": "npm run build && electron-builder --win portable --x64 && node -e \"const fs=require('fs'),g=fs.readdirSync('../release').find(f=>f.endsWith('.exe'));if(g){fs.copyFileSync('../release/'+g,'../M8str0.exe');console.log('→ ../M8str0.exe ready')}\""
   },

@@ -3,6 +3,7 @@
 // ============================================================================
 
 import type { PatchJSON } from '../types/patch';
+import { normalizePatch } from './patchSchema';
 
 export function exportPatch(patch: PatchJSON): void {
   const json     = JSON.stringify(patch, null, 2);
@@ -25,9 +26,7 @@ export function importPatch(): Promise<PatchJSON> {
       if (!file) { reject(new Error('No file selected')); return; }
       try {
         const text = await file.text();
-        const data = JSON.parse(text) as PatchJSON;
-        if (data.version !== '1.0') throw new Error('Unknown patch version');
-        resolve(data);
+        resolve(normalizePatch(JSON.parse(text)));
       } catch (err) {
         reject(err);
       }

@@ -17,7 +17,7 @@ export const EnvelopeNode: NodeDefinition = {
   ],
   outputs: [
     { id: 'out_env',    name: 'Envelope', kind: 'control.scalar' },
-    { id: 'out_signal', name: 'EG Out',   kind: 'audio.param'   },
+    { id: 'out_signal', name: 'EG CV',    kind: 'control.scalar' },
   ],
   ui: { width: 160, color: '#ff8e53' },
 };

@@ -12,6 +12,7 @@ import { PatchEditor } from './components/graph/PatchEditor';
 import { DockPane } from './components/dock/DockPane';
 import { EventLog } from './components/history/EventLog';
 import { BranchHistory } from './components/history/BranchHistory';
+import { ComposerWorkspace } from './components/composer/ComposerWorkspace';
 
 import { usePatchStore } from './store/patch.store';
 import { useEngineStore } from './store/engine.store';
@@ -23,6 +24,9 @@ import { applyTheme } from './utils/colorUtils';
 import { scheduleAutosave, savePatch, loadPatch, listPatches } from './persistence/autosave';
 import { saveBranch } from './persistence/history';
 import { exportPatch, importPatch } from './persistence/patchIO';
+import { exportScoreBundle } from './export/scoreExport';
+import { normalizePatch } from './persistence/patchSchema';
+import { compositionPlayer } from './composition/CompositionPlayer';
 
 // ── Wire engine callbacks to stores ─────────────────────────────────────────
 audioEngine.onGovernorChange = (state, flipped) => {
@@ -104,6 +108,14 @@ export function App() {
     appendEvent('patch.export', { name: patch.name }, patch.id.slice(0, 8));
   }, [patch, appendEvent]);
 
+  const handleExportScore = useCallback(() => {
+    const score = exportScoreBundle(patch);
+    appendEvent('score.export', { name: patch.name, voices: score.voices.length, warnings: score.warnings.length }, patch.id.slice(0, 8));
+    if (score.warnings.length > 0) {
+      alert(`Score exported with ${score.warnings.length} warning(s). Check the .m8score.json file for details.`);
+    }
+  }, [patch, appendEvent]);
+
   const handleImport = useCallback(async () => {
     try {
       const imported = await importPatch();
@@ -115,6 +127,8 @@ export function App() {
   }, [loadPatchFn, appendEvent]);
 
   const handlePanic = useCallback(() => {
+    compositionPlayer.stop();
+    audioEngine.cancelMasterRecording();
     audioEngine.panic();
     appendEvent('panic', {}, patch.id.slice(0, 8));
   }, [patch.id, appendEvent]);
@@ -123,7 +137,7 @@ export function App() {
     try {
       const res  = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json() as import('./types/patch').PatchJSON;
+      const data = normalizePatch(await res.json());
       loadPatchFn(data);
       appendEvent('patch.import', { name: data.name }, data.id.slice(0, 8));
     } catch (err) {
@@ -131,7 +145,16 @@ export function App() {
     }
   }, [loadPatchFn, appendEvent]);
 
+  const handleModeChange = useCallback((nextMode: AppMode) => {
+    if (mode === 'composer' && nextMode !== 'composer') {
+      compositionPlayer.stop();
+      audioEngine.cancelMasterRecording();
+    }
+    setMode(nextMode);
+  }, [mode]);
+
   const SAMPLES: SampleEntry[] = [
+    { name: 'Coheronia Adaptive Suite', url: '/coheronia-adaptive-suite.m8patch' },
     { name: '🌙 Clair de Lune',  url: '/clair-de-lune.m8patch' },
     { name: '✦ Aurora',          url: '/aurora.m8patch'         },
     { name: '⚙ Clockwork',       url: '/clockwork.m8patch'      },
@@ -139,7 +162,7 @@ export function App() {
   ];
 
   // ── Layout logic based on mode ────────────────────────────────────────────
-  const showGraph   = mode !== 'perform';
+  const showGraph   = mode === 'graph' || mode === 'dock';
   const showPalette = mode === 'graph';
   const showSide    = mode === 'graph';
 
@@ -150,10 +173,11 @@ export function App() {
         <>
           <Toolbar
             mode={mode}
-            onModeChange={setMode}
+            onModeChange={handleModeChange}
             onNew={handleNew}
             onSave={handleSaveBranch}
             onExport={handleExport}
+            onExportScore={handleExportScore}
             onImport={handleImport}
             onLoadSample={handleLoadSample}
             onPanic={handlePanic}
@@ -161,7 +185,7 @@ export function App() {
             isDirty={isDirty}
             samples={SAMPLES}
           />
-          <TransportBar />
+          {mode !== 'composer' && <TransportBar />}
         </>
       )}
 
@@ -180,7 +204,7 @@ export function App() {
               backdropFilter: 'blur(8px)',
             }}
           >
-            {(['graph', 'dock', 'perform'] as AppMode[]).map((m) => (
+            {(['graph', 'composer', 'dock', 'perform'] as AppMode[]).map((m) => (
               <button
                 key={m}
                 onClick={() => setMode(m)}
@@ -195,7 +219,7 @@ export function App() {
                   cursor:       'pointer',
                 }}
               >
-                {m === 'graph' ? '⬡ Graph' : m === 'dock' ? '▦ Dock' : '◉ Perform'}
+                  {m === 'graph' ? '⬡ Graph' : m === 'composer' ? '⌁ Composer' : m === 'dock' ? '▦ Dock' : '◉ Perform'}
               </button>
             ))}
             <div style={{ flex: 1 }} />
@@ -207,6 +231,8 @@ export function App() {
 
       {/* Main content — offset for perform fixed bars (escape strip ~28px + transport ~48px) */}
       <div style={{ flex: 1, display: 'flex', overflow: 'hidden', position: 'relative', paddingTop: mode === 'perform' ? 76 : 0 }}>
+        {mode === 'composer' && <ComposerWorkspace />}
+
         {/* Node palette — only in graph mode */}
         {showPalette && <NodePalette />}
 
@@ -220,7 +246,7 @@ export function App() {
         )}
 
         {/* Dock pane — always visible as right panel; expands to fill in perform mode */}
-        <DockPane performMode={mode === 'perform'} />
+        {mode !== 'composer' && <DockPane performMode={mode === 'perform'} />}
 
         {/* Side history panel */}
         {showSide && (

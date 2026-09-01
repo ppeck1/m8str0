@@ -4,6 +4,7 @@
 
 import { db } from './db';
 import type { PatchJSON } from '../types/patch';
+import { normalizePatch } from './patchSchema';
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 const AUTOSAVE_DELAY_MS = 30_000;  // 30 seconds after last mutation
@@ -32,7 +33,7 @@ export async function savePatch(patch: PatchJSON): Promise<void> {
 
 export async function loadPatch(id: string): Promise<PatchJSON | null> {
   const record = await db.patches.get(id);
-  return record?.data ?? null;
+  return record?.data ? normalizePatch(record.data) : null;
 }
 
 export async function listPatches(): Promise<{ id: string; name: string; modifiedAt: string }[]> {

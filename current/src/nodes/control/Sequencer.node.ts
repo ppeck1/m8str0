@@ -9,6 +9,7 @@ export const SequencerNode: NodeDefinition = {
     steps:  { type: 'number', default: 8,   min: 1, max: 32, step: 1,    label: 'Steps' },
     length: { type: 'number', default: 8,   min: 1, max: 32, step: 1,    label: 'Active Steps' },
     rate:   { type: 'number', default: 2,   min: 0.25, max: 16, step: 0.25, label: 'Rate', unit: '/beat' },
+    gateLength: { type: 'number', default: 0.72, min: 0.05, max: 0.95, step: 0.05, label: 'Gate' },
     mode:   { type: 'enum',   default: 'forward', options: ['forward', 'reverse', 'pingpong', 'random'] },
   },
   inputs: [

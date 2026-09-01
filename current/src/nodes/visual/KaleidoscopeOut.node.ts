@@ -19,6 +19,7 @@ export const KaleidoscopeOutNode: NodeDefinition = {
                    label: '0=field / 1=webcam'                                              },
   },
   inputs: [
+    { id: 'in_texture',      name: 'Texture',      kind: 'gl.texture', optional: true },
     { id: 'in_slices',       name: 'Slices',       kind: 'control.scalar' },
     { id: 'in_rotation',     name: 'Rotation',     kind: 'control.scalar' },
     { id: 'in_zoom',         name: 'Zoom',         kind: 'control.scalar' },

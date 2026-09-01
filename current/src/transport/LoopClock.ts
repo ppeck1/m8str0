@@ -16,6 +16,7 @@ export class LoopClock {
 
   bpm:       number = 96;
   loopBeats: number = 32;
+  beatsPerBar: number = 4;
 
   private listeners: Set<TickCallback> = new Set();
 
@@ -23,10 +24,10 @@ export class LoopClock {
 
   setContext(ctx: AudioContext): void { this.ctx = ctx; }
 
-  play(beatOffset = 0): void {
+  play(beatOffset = 0, startAtTime?: number): void {
     if (!this.ctx || this._isPlaying) return;
     this._isPlaying = true;
-    this.startTime  = this.ctx.currentTime;
+    this.startTime  = startAtTime ?? this.ctx.currentTime;
     this.startBeat  = beatOffset;
     this.tick();
   }
@@ -41,7 +42,7 @@ export class LoopClock {
   /** Current beat (0 to loopBeats, wraps) */
   get currentBeat(): number {
     if (!this.ctx || !this._isPlaying) return this.startBeat;
-    const elapsed    = this.ctx.currentTime - this.startTime;
+    const elapsed    = Math.max(0, this.ctx.currentTime - this.startTime);
     const beatsElapsed = elapsed * this.bpm / 60;
     return (this.startBeat + beatsElapsed) % this.loopBeats;
   }
@@ -57,8 +58,9 @@ export class LoopClock {
     if (!this._isPlaying || !this.ctx) return;
 
     const beat    = this.currentBeat;
-    const bar     = Math.floor(beat / 4);
-    const phase   = (beat % 4) / 4;
+    const beatsPerBar = Math.max(1, this.beatsPerBar);
+    const bar     = Math.floor(beat / beatsPerBar);
+    const phase   = (beat % beatsPerBar) / beatsPerBar;
 
     const event: TickEvent = {
       beat,

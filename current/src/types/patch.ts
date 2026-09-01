@@ -2,6 +2,8 @@
 // PATCH.TS — Core patch data model types
 // ============================================================================
 
+import type { CompositionAttachment } from './composition';
+
 export type ParamValue = number | string | boolean;
 
 export type PortKind =
@@ -107,7 +109,7 @@ export interface OutputPalette {
 }
 
 export interface PatchJSON {
-  version: '1.0';
+  version: '1.0' | '1.1';
   id: string;                         // uuid, never changes
   name: string;
   createdAt: string;                  // ISO 8601
@@ -118,4 +120,5 @@ export interface PatchJSON {
   dock: DockLayout;
   theme: ThemeVars;
   palettes: Record<string, OutputPalette>;
+  composition?: CompositionAttachment;
 }

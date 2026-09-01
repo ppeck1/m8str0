@@ -16,6 +16,7 @@ import { faceAnalyser }        from '../vision/FaceAnalyserEngine';
 import { usePatchStore }       from '../../store/patch.store';
 import { useEngineStore }      from '../../store/engine.store';
 import { getNodeDefinition }   from '../../nodes/registry';
+import { loopClock }           from '../../transport/LoopClock';
 import type { PatchJSON }      from '../../types/patch';
 
 export interface VisualCanvases {
@@ -88,7 +89,9 @@ class VisualEngine {
   private frame(dt: number): void {
     const patch    = usePatchStore.getState().patch;
     const audioCtx = audioEngine.getContext();
-    const time     = audioCtx?.currentTime ?? performance.now() / 1000;
+    const time     = loopClock.isPlaying
+      ? loopClock.currentBeat * 60 / Math.max(patch.transport.bpm, 1)
+      : audioCtx?.currentTime ?? performance.now() / 1000;
 
     // 1. Evaluate control graph → writes CV values to portBus
     portBus.clear();

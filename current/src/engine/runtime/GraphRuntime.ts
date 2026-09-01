@@ -37,7 +37,10 @@ function evalClock(node: NodeInstance, time: number): Record<string, number> {
   const bpm   = (node.params.bpm as number) ?? 96;
   const beats = time * bpm / 60;
   const phase = beats % 1;
-  return { out_phase: phase, out_beat: 0, out_bar: 0 };
+  const beatsPerBar = Math.max(1, Math.round((node.params.beatsPerBar as number) ?? 4));
+  const beatPulse = phase < 0.08 ? 1 : 0;
+  const barPulse = beatPulse && Math.floor(beats) % beatsPerBar === 0 ? 1 : 0;
+  return { out_phase: phase, out_beat: beatPulse, out_bar: barPulse };
 }
 
 function evalMath(
@@ -93,7 +96,8 @@ function evalSequencer(node: NodeInstance, time: number, bpm: number): Record<st
 
   // Convert time to absolute step index
   const beatsElapsed = time * bpm / 60;
-  const stepInt      = Math.floor(beatsElapsed * rate);
+  const stepPosition = beatsElapsed * rate;
+  const stepInt      = Math.floor(stepPosition);
 
   let step: number;
   switch (mode) {
@@ -117,7 +121,54 @@ function evalSequencer(node: NodeInstance, time: number, bpm: number): Record<st
   }
 
   const val = (node.params[`step_${step}`] as number) ?? 0;
-  return { out_value: val, out_gate: 1, out_step: step };
+  const gateLength = Math.max(0.05, Math.min(0.95, (node.params.gateLength as number) ?? 0.72));
+  const gate = val > 1 && stepPosition - stepInt < gateLength ? 1 : 0;
+  return { out_value: val, out_gate: gate, out_step: step };
+}
+
+interface EnvelopeRuntimeState {
+  value: number;
+  stage: 'idle' | 'attack' | 'decay' | 'sustain' | 'release';
+  previousGate: boolean;
+}
+const _envelopeNodeState = new Map<string, EnvelopeRuntimeState>();
+
+function evalEnvelope(
+  node: NodeInstance,
+  bus: PortBus,
+  edges: PatchJSON['edges'],
+  dt: number,
+): Record<string, number> {
+  const attack = Math.max(0.001, (node.params.attack as number) ?? 0.01);
+  const decay = Math.max(0.001, (node.params.decay as number) ?? 0.1);
+  const sustain = Math.max(0, Math.min(1, (node.params.sustain as number) ?? 0.7));
+  const release = Math.max(0.001, (node.params.release as number) ?? 0.3);
+  const gate = getPortValue(node.id, 'in_gate', bus, edges) > 0.5
+    || getPortValue(node.id, 'in_trigger', bus, edges) > 0.5;
+  const state: EnvelopeRuntimeState = _envelopeNodeState.get(node.id)
+    ?? { value: 0, stage: 'idle', previousGate: false };
+
+  if (gate && !state.previousGate) state.stage = 'attack';
+  if (!gate && state.previousGate) state.stage = 'release';
+
+  if (state.stage === 'attack') {
+    state.value = Math.min(1, state.value + dt / attack);
+    if (state.value >= 0.999) state.stage = 'decay';
+  } else if (state.stage === 'decay') {
+    state.value = Math.max(sustain, state.value - dt * (1 - sustain) / decay);
+    if (state.value <= sustain + 0.001) state.stage = 'sustain';
+  } else if (state.stage === 'sustain') {
+    state.value = sustain;
+  } else if (state.stage === 'release') {
+    state.value = Math.max(0, state.value - dt / release);
+    if (state.value <= 0.001) state.stage = 'idle';
+  } else {
+    state.value = 0;
+  }
+
+  state.previousGate = gate;
+  _envelopeNodeState.set(node.id, state);
+  return { out_env: state.value, out_signal: state.value };
 }
 
 function evalFaceAnalyser(_node: NodeInstance): Record<string, number> {
@@ -184,6 +235,7 @@ export function evaluateGraph(
       case 'Slew':         outputs = evalSlew(node, bus, patch.edges, dt); break;
       case 'FaceAnalyser': outputs = evalFaceAnalyser(node); break;
       case 'Sequencer':   outputs = evalSequencer(node, time, patch.transport.bpm); break;
+      case 'Envelope':    outputs = evalEnvelope(node, bus, patch.edges, dt); break;
       // WebcamIn, audio, visual, meta nodes: no CV output to evaluate here
       default: continue;
     }

@@ -2,7 +2,7 @@
 // TRANSPORTBAR.TSX — Play/stop, BPM, loop position display
 // ============================================================================
 
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useState } from 'react';
 import { useTransportStore } from '../../store/transport.store';
 import { usePatchStore } from '../../store/patch.store';
 import { useEngineStore } from '../../store/engine.store';
@@ -20,6 +20,7 @@ export function TransportBar() {
   const currentBeat = useTransportStore((s) => s.currentBeat);
 
   const transport  = usePatchStore((s) => s.patch.transport);
+  const patchName  = usePatchStore((s) => s.patch.name);
   const setTransport = usePatchStore((s) => s.setTransport);
 
   const govState   = useEngineStore((s) => s.governorState);
@@ -28,6 +29,10 @@ export function TransportBar() {
   const rafRef      = useRef<number>(0);
   // Stable ref to the clock listener — prevents accumulating duplicates on replay
   const tickListenerRef = useRef<((e: TickEvent) => void) | null>(null);
+  const [recordBars, setRecordBars] = useState(16);
+  const [tailSeconds, setTailSeconds] = useState(0);
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingStatus, setRecordingStatus] = useState('');
 
   // Sync transport values from patch
   useEffect(() => {
@@ -46,15 +51,15 @@ export function TransportBar() {
     return () => cancelAnimationFrame(rafRef.current);
   }, [setCurrBeat]);
 
-  const handlePlay = useCallback(async () => {
-    if (isPlaying) return;
-
+  const startPlayback = useCallback(async (scheduledStartTime?: number) => {
     await audioEngine.start();
     const ctx = audioEngine.getContext();
     if (ctx) loopClock.setContext(ctx);
     loopClock.bpm       = transport.bpm;
     loopClock.loopBeats = transport.loopBeats;
-    loopClock.play(0);
+    loopClock.beatsPerBar = Math.max(1, transport.timeSignature[0] ?? 4);
+    audioEngine.syncPatch(usePatchStore.getState().patch);
+    if (!loopClock.isPlaying) loopClock.play(0, scheduledStartTime);
     setPlaying(true);
 
     // Remove any previous listener before adding a new one (prevents accumulation)
@@ -67,7 +72,12 @@ export function TransportBar() {
     };
     tickListenerRef.current = listener;
     loopClock.addListener(listener);
-  }, [isPlaying, transport.bpm, transport.loopBeats, setPlaying]);
+  }, [transport.bpm, transport.loopBeats, transport.timeSignature, setPlaying]);
+
+  const handlePlay = useCallback(async () => {
+    if (isPlaying) return;
+    await startPlayback();
+  }, [isPlaying, startPlayback]);
 
   const handleStop = useCallback(() => {
     loopClock.stop();
@@ -96,6 +106,47 @@ export function TransportBar() {
     setTransport({ loopBeats: beats });
     loopClock.loopBeats = beats;
   };
+
+  const handleRecordMaster = useCallback(async () => {
+    if (isRecording) return;
+    setIsRecording(true);
+    setRecordingStatus('arming');
+
+    try {
+      const wasPlaying = loopClock.isPlaying;
+      await audioEngine.start();
+      const ctx = audioEngine.getContext();
+      if (!ctx) throw new Error('Audio engine did not start');
+
+      const beatsPerBar = Math.max(1, transport.timeSignature[0] ?? 4);
+      const beatInBar = loopClock.currentBeat % beatsPerBar;
+      const beatsUntilBar = beatInBar < 0.05 ? beatsPerBar : beatsPerBar - beatInBar;
+      const bars = Math.max(1, Math.round(recordBars));
+      const tail = Math.max(0, tailSeconds);
+      const startAtTime = wasPlaying
+        ? ctx.currentTime + beatsUntilBar * 60 / transport.bpm
+        : ctx.currentTime + 0.1;
+      await startPlayback(wasPlaying ? undefined : startAtTime);
+
+      setRecordingStatus(`recording ${bars} bars${tail > 0 ? ` + ${tail.toFixed(1)}s tail` : ''}`);
+      const result = await audioEngine.recordMasterLoop({
+        bars,
+        bpm: transport.bpm,
+        beatsPerBar,
+        startAtTime,
+        tailSeconds: tail,
+        fileStem: patchName,
+      });
+
+      downloadBlob(result.fileName, result.blob);
+      const peakDb = result.peak > 0 ? 20 * Math.log10(result.peak) : -Infinity;
+      setRecordingStatus(`saved ${result.fileName} | peak ${Number.isFinite(peakDb) ? peakDb.toFixed(1) : '-inf'} dBFS | clips ${result.clippedSamples}`);
+    } catch (err) {
+      setRecordingStatus(`record failed: ${(err as Error).message}`);
+    } finally {
+      setIsRecording(false);
+    }
+  }, [isRecording, patchName, recordBars, startPlayback, tailSeconds, transport.bpm, transport.timeSignature]);
 
   const loopDurSec = beatsToSeconds(loopBeats, bpm);
   const beatLabel  = formatBeat(currentBeat, transport.timeSignature);
@@ -192,6 +243,73 @@ export function TransportBar() {
         <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>{formatSeconds(loopDurSec)}</span>
       </div>
 
+      {/* Master WAV recording */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+        <label style={{ fontSize: 11, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Bars</label>
+        <input
+          type="number"
+          value={recordBars}
+          min={1}
+          max={64}
+          step={1}
+          disabled={isRecording}
+          onChange={(e) => setRecordBars(Math.max(1, Math.min(64, parseInt(e.target.value, 10) || 16)))}
+          style={{
+            width:        42,
+            background:   'var(--surface-2)',
+            border:       '1px solid var(--border)',
+            borderRadius: 3,
+            color:        'var(--text)',
+            padding:      '3px 6px',
+            fontSize:     12,
+            textAlign:    'center',
+          }}
+        />
+        <label style={{ fontSize: 11, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Tail</label>
+        <input
+          type="number"
+          value={tailSeconds}
+          min={0}
+          max={30}
+          step={0.5}
+          disabled={isRecording}
+          onChange={(e) => setTailSeconds(Math.max(0, Math.min(30, parseFloat(e.target.value) || 0)))}
+          style={{
+            width:        46,
+            background:   'var(--surface-2)',
+            border:       '1px solid var(--border)',
+            borderRadius: 3,
+            color:        'var(--text)',
+            padding:      '3px 6px',
+            fontSize:     12,
+            textAlign:    'center',
+          }}
+        />
+        <button
+          onClick={handleRecordMaster}
+          disabled={isRecording}
+          title="Record master WAV from the next bar boundary"
+          style={{
+            background:   isRecording ? 'var(--warn)' : 'none',
+            border:       '1px solid var(--accent-2)',
+            borderRadius: 4,
+            color:        isRecording ? '#111' : 'var(--accent-2)',
+            padding:      '4px 10px',
+            fontSize:     11,
+            fontWeight:   700,
+            cursor:       isRecording ? 'default' : 'pointer',
+            whiteSpace:   'nowrap',
+          }}
+        >
+          {isRecording ? 'Recording' : 'Record WAV'}
+        </button>
+        {recordingStatus && (
+          <span style={{ maxWidth: 280, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 10, color: 'var(--text-dim)' }}>
+            {recordingStatus}
+          </span>
+        )}
+      </div>
+
       {/* Spacer */}
       <div style={{ flex: 1 }} />
 
@@ -211,4 +329,13 @@ export function TransportBar() {
       </div>
     </div>
   );
+}
+
+function downloadBlob(fileName: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.click();
+  URL.revokeObjectURL(url);
 }

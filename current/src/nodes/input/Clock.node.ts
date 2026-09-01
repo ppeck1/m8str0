@@ -14,6 +14,14 @@ export const ClockNode: NodeDefinition = {
       step: 1,
       unit: 'BPM',
     },
+    beatsPerBar: {
+      type: 'number',
+      default: 4,
+      min: 1,
+      max: 12,
+      step: 1,
+      label: 'Beats / bar',
+    },
     running: {
       type: 'boolean',
       default: true,

@@ -6,7 +6,7 @@ import { useState, useRef, useEffect } from 'react';
 import type { CSSProperties } from 'react';
 import { ThemeControl } from './ThemeControl';
 
-export type AppMode = 'graph' | 'dock' | 'perform';
+export type AppMode = 'graph' | 'composer' | 'dock' | 'perform';
 
 export interface SampleEntry {
   name: string;
@@ -19,6 +19,7 @@ interface ToolbarProps {
   onNew:         () => void;
   onSave:        () => void;
   onExport:      () => void;
+  onExportScore: () => void;
   onImport:      () => void;
   onLoadSample:  (url: string) => void;
   onPanic:       () => void;
@@ -29,13 +30,14 @@ interface ToolbarProps {
 
 const MODES: { id: AppMode; label: string; title: string }[] = [
   { id: 'graph',   label: '⬡ Graph',   title: 'Graph Edit — node editing active' },
+  { id: 'composer',label: '⌁ Composer',title: 'CANON Composer — plan and inspect musical trajectories' },
   { id: 'dock',    label: '▦ Dock',    title: 'Dock Arrange — output panel layout' },
   { id: 'perform', label: '◉ Perform', title: 'Perform — minimal UI, full outputs' },
 ];
 
 export function Toolbar({
   mode, onModeChange,
-  onNew, onSave, onExport, onImport, onLoadSample, onPanic,
+  onNew, onSave, onExport, onExportScore, onImport, onLoadSample, onPanic,
   patchName, isDirty, samples,
 }: ToolbarProps) {
   const [samplesOpen, setSamplesOpen] = useState(false);
@@ -54,6 +56,7 @@ export function Toolbar({
 
   return (
     <div
+      className="app-toolbar"
       style={{
         height:       36,
         background:   'var(--surface-2)',
@@ -67,11 +70,11 @@ export function Toolbar({
       }}
     >
       {/* Patch name */}
-      <span style={{ fontSize: 12, color: 'var(--text)', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+      <span className="toolbar-patch-name" style={{ fontSize: 12, color: 'var(--text)', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         {patchName}{isDirty ? ' •' : ''}
       </span>
 
-      <div style={{ width: 1, height: 20, background: 'var(--border)' }} />
+      <div className="toolbar-divider" style={{ width: 1, height: 20, background: 'var(--border)' }} />
 
       {/* Mode buttons */}
       {MODES.map((m) => (
@@ -95,13 +98,14 @@ export function Toolbar({
         </button>
       ))}
 
-      <div style={{ width: 1, height: 20, background: 'var(--border)' }} />
+      <div className="toolbar-divider" style={{ width: 1, height: 20, background: 'var(--border)' }} />
 
       {/* File actions */}
-      <button onClick={onNew}    style={menuBtnStyle}>New</button>
-      <button onClick={onSave}   style={menuBtnStyle}>Save Branch</button>
-      <button onClick={onExport} style={menuBtnStyle}>Export</button>
-      <button onClick={onImport} style={menuBtnStyle}>Import</button>
+      <button className="toolbar-file-action toolbar-secondary" onClick={onNew} style={menuBtnStyle}>New</button>
+      <button className="toolbar-file-action" onClick={onSave} style={menuBtnStyle}>Save Branch</button>
+      <button className="toolbar-file-action" onClick={onExport} style={menuBtnStyle}>Export</button>
+      <button className="toolbar-file-action toolbar-secondary" onClick={onExportScore} style={menuBtnStyle} title="Export score JSON + MIDI">Score</button>
+      <button className="toolbar-file-action toolbar-secondary" onClick={onImport} style={menuBtnStyle}>Import</button>
 
       {/* Samples dropdown */}
       {samples.length > 0 && (
@@ -161,12 +165,12 @@ export function Toolbar({
         </div>
       )}
 
-      <div style={{ flex: 1 }} />
+      <div className="toolbar-spacer" style={{ flex: 1 }} />
 
       {/* Theme editor */}
       <ThemeControl />
 
-      <div style={{ width: 1, height: 20, background: 'var(--border)' }} />
+      <div className="toolbar-divider" style={{ width: 1, height: 20, background: 'var(--border)' }} />
 
       {/* Panic */}
       <button

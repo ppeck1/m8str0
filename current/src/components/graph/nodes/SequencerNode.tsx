@@ -9,7 +9,6 @@ import { memo, useState, useEffect, useCallback, type MouseEvent } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { usePatchStore }      from '../../../store/patch.store';
 import { useTransportStore }  from '../../../store/transport.store';
-import { audioEngine }        from '../../../engine/audio/AudioEngine';
 import {
   hzToMidi, midiToHz, hzToNoteName, midiToNoteName,
   BLACK_KEY_DEGREES, WHITE_KEY_DEGREES, degreeOctaveToMidi,
@@ -141,7 +140,6 @@ export const SequencerNode = memo(({ data: rawData, selected }: NodeProps) => {
   const setParam     = usePatchStore((s) => s.setParam);
   const collapseNode = usePatchStore((s) => s.collapseNode);
   const removeNode   = usePatchStore((s) => s.removeNode);
-  const bpm          = useTransportStore((s) => s.bpm);
   const isPlaying    = useTransportStore((s) => s.isPlaying);
 
   const [editStep,   setEditStep]   = useState<number | null>(null);
@@ -151,6 +149,7 @@ export const SequencerNode = memo(({ data: rawData, selected }: NodeProps) => {
   const numSteps = Math.max(1, Math.round((data.params.steps  as number) ?? 8));
   const length   = Math.min(Math.max(1, Math.round((data.params.length as number) ?? numSteps)), numSteps);
   const rate     = Math.max(0.01, (data.params.rate as number) ?? 2);
+  const gateLength = Math.max(0.05, Math.min(0.95, (data.params.gateLength as number) ?? 0.72));
   const mode     = (data.params.mode as string) ?? 'forward';
   const collapsed = data.ui.collapsed;
 
@@ -159,15 +158,14 @@ export const SequencerNode = memo(({ data: rawData, selected }: NodeProps) => {
     if (!isPlaying) { setLiveStep(-1); return; }
     let rafId: number;
     const tick = () => {
-      const ctx  = audioEngine.getContext();
-      const time = ctx ? ctx.currentTime : performance.now() / 1000;
-      const step = Math.floor(time * bpm / 60 * rate) % length;
+      const beat = useTransportStore.getState().currentBeat;
+      const step = Math.floor(beat * rate) % length;
       setLiveStep(step);
       rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [isPlaying, bpm, rate, length]);
+  }, [isPlaying, rate, length]);
 
   // ── Handlers ─────────────────────────────────────────────────────────────
   const handleDelete = useCallback((e: MouseEvent) => {
@@ -210,6 +208,8 @@ export const SequencerNode = memo(({ data: rawData, selected }: NodeProps) => {
       const clamped = Math.max(1, Math.min(selectedOct, 6));
       setBaseOctave(clamped);
     }
+  // Keep note nudges inside the current keyboard view; recenter only when selecting a different step.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editStep]); // only re-center when the selected step changes, not on every note
   void selectedOct; // used inside useEffect above
 
@@ -431,7 +431,7 @@ export const SequencerNode = memo(({ data: rawData, selected }: NodeProps) => {
             </div>
           )}
 
-          {/* Params row: Steps, Length, Rate, Mode */}
+          {/* Params row: Steps, Length, Rate, Gate, Mode */}
           <div style={{ padding: '6px 8px', borderTop: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {/* Steps */}
             <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, color: 'var(--text-dim)' }}>
@@ -472,6 +472,20 @@ export const SequencerNode = memo(({ data: rawData, selected }: NodeProps) => {
                 max={16}
                 step={0.25}
                 onChange={(e) => setParam(data.id, 'rate', parseFloat(e.target.value) || 1)}
+                style={{ width: 40, fontSize: 10, background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 3, padding: '1px 4px', textAlign: 'center' }}
+              />
+            </label>
+            {/* Gate length */}
+            <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, color: 'var(--text-dim)' }}>
+              Gate
+              <input
+                type="number"
+                className="nodrag"
+                value={gateLength}
+                min={0.05}
+                max={0.95}
+                step={0.05}
+                onChange={(e) => setParam(data.id, 'gateLength', Math.max(0.05, Math.min(0.95, parseFloat(e.target.value) || 0.72)))}
                 style={{ width: 40, fontSize: 10, background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 3, padding: '1px 4px', textAlign: 'center' }}
               />
             </label>

@@ -14,6 +14,7 @@ export const CompositeOutNode: NodeDefinition = {
                     label: '0=off / 1=screen overlay'                                 },
   },
   inputs: [
+    { id: 'in_expression',   name: 'Expression',   kind: 'gl.texture', optional: true },
     { id: 'in_energy',       name: 'Energy',       kind: 'control.scalar', optional: true },
     { id: 'in_color',        name: 'Color',        kind: 'control.scalar', optional: true },
     { id: 'in_decay',        name: 'Decay',        kind: 'control.scalar', optional: true },
