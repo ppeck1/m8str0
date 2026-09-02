@@ -106,7 +106,7 @@ contract.
 | **Audio Engine** | Web Audio API graph rebuilt on topology change; CV→AudioParam bridging at 60 fps |
 | **Step Sequencer** | Interactive step grid with inline mini-piano, live step indicator, 4 playback modes |
 | **CANON Composer** | Seeded, path-dependent composition planner with explicit history `H`, operational invariants, musical constraint set `K`, and inspectable candidate governance |
-| **CANON Views** | Linked transverse slice, normalized/aligned phase lanes, voice orchestration, analytical side view, orbitable 3D time body, and projected constraint terrain |
+| **Composer Canvas** | Persistent draggable/resizable projection nodes for phase, orchestration, CANON metrics, 2D/3D body, terrain, history, and constraints |
 | **Transport** | Play/Stop, BPM, loop length, loop-locked master WAV capture |
 | **Modulation** | LFO, Clock, Slew/EMA, Math, Quantize nodes all live-connect to any compatible port |
 | **CV Bus** | `PortBus` map cleared and re-evaluated every frame; zero-latency modulation |
@@ -150,9 +150,9 @@ Switch between modes via the toolbar or by pressing **ESC** (exits Perform → G
 - Choose a song from the composer library or edit its title, tonic, mode, character, tempo, length, seed, preserved goal, and invariant set.
 - **Generate changes** produces the same score whenever the same specification and seed are used.
 - The immutable plan keeps half-beat CANON snapshots. A separate presentation state `x̂(t)` interpolates continuous dimensions between them and applies 190 ms of display-only damping during playback; discrete musical identity and constraint status never blend.
-- **Transverse** is a literal slice through that presentation state: a dominant musical-body radar, a voice/orchestration cross-section, and two phase-lane modes. **Normalized** gives every clock the same width; **Alignment** puts their boundaries on one actual-time ruler.
-- **Longitudinal** defaults to an orbitable **Time Body 3D** view. It can separate melody, pad, bass, and pulse into derived voice bodies or show the composite body. **State Terrain 3D** separates what the music is from a diagnostic energy × spectrum projection of what `K` permits. The original **Side 2D** Layers, Whole, and Overlay views remain available.
-- Voice bodies are score projections, not extra CANON state. Register and brightness place each voice, occupancy and continuity shape it, velocity sets intensity, and onset activity marks its surface. The transverse overlap proxy helps expose orchestration congestion without pretending to be a canonical CANON metric.
+- The **Composer Canvas** replaces the old Split/Transverse/Side switch with independent **Projection Nodes**. Add, move, resize, lock, minimize, or remove views; choose an Analysis, Orchestration, CANON Terrain, or Compose layout; and save named workspaces locally. The last layout reopens automatically.
+- Available projections include the transverse musical body, normalized/aligned phase, voice orchestration, CANON metrics, `Cₓ` decomposition, orbitable Time Body 3D, State Terrain 3D, Side 2D, history `H`, and constraint set `K`. All read the same `x̂(t)` and none participate in PortBus or audio execution.
+- Voice bodies are score projections, not extra CANON state. Their footprints use actual active pitch bounds vertically, brightness as spectral center, an explicitly estimated spectral spread horizontally, velocity for opacity, continuity for edge solidity, and onset marks. Intersection shading and the readout are specifically labeled **register + spectral overlap**.
 - Candidate cards explain three possible section transitions and six deterministically sampled next states. Choosing another future regenerates the downstream trajectory and records the override in the patch.
 - Editable invariants compile into traceable hard/soft musical constraints when a grounded measurement exists. Structural invariants remain explicitly human-reviewed instead of receiving a fabricated score.
 - `Cₓ` expands into phase, tonal, motif, energy-density, spectral, and structural components. `Aₛ` comes from the viable ratio and diversity of sampled reachable states rather than a transformation preset.

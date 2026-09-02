@@ -391,3 +391,35 @@ export interface CompositionAttachment {
   plan: CompositionPlan;
   overrides: Record<string, TransformationKind>;
 }
+
+export type ComposerViewType =
+  | 'transverse-body'
+  | 'phase'
+  | 'voice-orchestration'
+  | 'canon-metrics'
+  | 'coherence'
+  | 'time-body-3d'
+  | 'state-terrain'
+  | 'side-2d'
+  | 'history'
+  | 'constraints';
+
+/** A projection node observes composition state; it never participates in audio/CV execution. */
+export interface ComposerViewNode {
+  id: string;
+  viewType: ComposerViewType;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  title?: string;
+  options: Record<string, unknown>;
+  minimized?: boolean;
+  locked?: boolean;
+}
+
+export interface ComposerWorkspaceLayout {
+  version: 'm8str0.composer-layout.v1';
+  name: string;
+  nodes: ComposerViewNode[];
+}

@@ -16,11 +16,8 @@ import type {
   OperationalInvariant,
   TransformationKind,
 } from '../../types/composition';
-import { CanonSideView } from './CanonSideView';
-import { CanonTransverseView } from './CanonTransverseView';
+import { ComposerCanvas } from './ComposerCanvas';
 import { useVisualPresentationState, VISUAL_DAMPING_MS } from './useVisualPresentationState';
-
-type ViewMode = 'both' | 'transverse' | 'side';
 
 const TONICS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 
@@ -36,7 +33,6 @@ export function ComposerWorkspace() {
   const [overrides, setOverrides] = useState<Record<string, TransformationKind>>(attachment?.overrides ?? {});
   const [playback, setPlayback] = useState<CompositionPlaybackState>(compositionPlayer.state);
   const [inspectBeat, setInspectBeat] = useState(0);
-  const [viewMode, setViewMode] = useState<ViewMode>('both');
   const [selectedDecisionId, setSelectedDecisionId] = useState<string | null>(null);
   const [draftChanged, setDraftChanged] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
@@ -277,19 +273,9 @@ export function ComposerWorkspace() {
           <button onClick={handleExport}>⇩ Plan + MIDI</button>
           <button className={isRecording ? 'recording' : ''} onClick={handleRecord} disabled={isRecording}>● {isRecording ? 'Recording…' : 'Capture WAV'}</button>
         </div>
-        <div className="view-switcher" aria-label="CANON view orientation">
-          {(['both', 'transverse', 'side'] as ViewMode[]).map((view) => (
-            <button key={view} className={viewMode === view ? 'active' : ''} onClick={() => setViewMode(view)}>
-              {view === 'both' ? 'Split view' : view === 'transverse' ? 'Transverse' : 'Side'}
-            </button>
-          ))}
-        </div>
       </section>
 
-      <div className={viewMode === 'both' ? 'canon-views split' : 'canon-views'}>
-        {(viewMode === 'both' || viewMode === 'transverse') && <CanonTransverseView plan={plan} beat={displayBeat} state={currentState} />}
-        {(viewMode === 'both' || viewMode === 'side') && <CanonSideView plan={plan} beat={displayBeat} state={currentState} onSeek={handleSeek} />}
-      </div>
+      <ComposerCanvas plan={plan} beat={displayBeat} state={currentState} onSeek={handleSeek} />
 
       <section className="composer-bottom-grid">
         <div className="composer-card decision-card">

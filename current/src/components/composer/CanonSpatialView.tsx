@@ -350,8 +350,8 @@ function timeStatePoint(state: MusicalStateSnapshot, plan: CompositionPlan): Vec
 function timeVoicePoint(sample: VoiceProjectionSample, plan: CompositionPlan): Vec3 {
   return {
     x: (sample.beat / plan.durationBeats - 0.5) * 860,
-    y: (sample.register - 62) * 4.2,
-    z: (sample.brightness - 0.5) * 130 + VOICE_DEPTH[sample.voice],
+    y: (sample.registerCenter - 62) * 4.2,
+    z: (sample.spectralCenter - 0.5) * 130 + VOICE_DEPTH[sample.voice],
   };
 }
 

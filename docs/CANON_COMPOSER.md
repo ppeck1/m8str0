@@ -195,6 +195,11 @@ Playback remains fully timestamp-scheduled on the AudioContext clock.
 
 ## Linked visual orientations
 
+These orientations now live in a separate React Flow **Composer Canvas** as
+Projection Nodes. The earlier fixed Split/Transverse/Side page layout has been
+removed. Projection Nodes have no ports or visible graph edges: they observe the
+shared presentation state and never enter the synthesis/control graph.
+
 - **Longitudinal — where have we been?** **Time Body 3D** preserves time on x,
   register on y, and spectral width/brightness in depth. The view can show the
   composite body or derived melody, pad, bass, and pulse bodies, and supports
@@ -220,15 +225,52 @@ Playback remains fully timestamp-scheduled on the AudioContext clock.
 
 Voice bodies are derived from existing `ScoreEvent` records and do not enlarge
 the canonical musical-state schema. At each canonical sampling beat they derive
-weighted register, active-note occupancy, velocity, brightness, onset activity,
-articulation, and longitudinal continuity. The transverse view uses pairwise
-register/brightness overlap as an explicitly labelled orchestration-congestion
-proxy. It is diagnostic view data, not a new `Cₓ` component.
+actual low/high active MIDI pitch, weighted register center, active-note
+occupancy, velocity, spectral center from brightness, onset activity,
+articulation, and longitudinal continuity. Horizontal spread is explicitly an
+estimate derived from voice family, active pitch span, and brightness variance;
+the model does not claim that event brightness is measured spectral width.
+
+The cross-section renders each voice as a footprint. Vertical extent is the
+actual active pitch range, horizontal center is brightness/spectral center,
+horizontal extent is estimated spread, opacity is velocity, edge solidity is
+continuity, and notches are onset activity. Intersections are shaded directly.
+The summary is labelled **register + spectral overlap** because that is exactly
+what the normalized proxy measures. It is diagnostic view data, not a new `Cₓ`
+component.
 
 The saved composition attachment still contains one piece. Comparative timelines
 and true poly-composition require a higher-order container above
 `CompositionAttachment`; they are an extension point, not a cosmetic view toggle
 and are therefore intentionally outside this schema-preserving pass.
+
+## Composer Canvas and layout persistence
+
+`ComposerViewNode` is intentionally distinct from audio/control graph nodes:
+
+```text
+CompositionPlan → presentation x̂(t)
+                         │
+       ┌─────────────────┼──────────────────┐
+       ▼                 ▼                  ▼
+  Phase view      Voice orchestration   State terrain
+       │                 │                  │
+       └──────────── observation only ──────┘
+```
+
+Every node stores only a view type, position, dimensions, title, local options,
+and optional minimized/locked state. `ComposerWorkspaceLayout` uses version
+`m8str0.composer-layout.v1`. Built-in Analysis, Orchestration, CANON Terrain,
+and Compose layouts can be reset at any time; custom named layouts and the last
+active workspace are stored locally in the browser. They are not embedded in
+composition exports, so score determinism and patch compatibility are unchanged.
+
+The registry currently exposes transverse body, phase, voice orchestration,
+CANON metrics, `Cₓ` decomposition, Time Body 3D, State Terrain 3D, Side 2D,
+history `H`, and constraints `K`. Each receives the shared plan, beat,
+presentation state, seek callback, measured width/height, responsive density,
+and local options. Compact, standard, and detailed densities progressively
+reveal axes, labels, onset marks, and secondary evidence as a view is resized.
 
 ## Theme ownership
 
@@ -269,7 +311,7 @@ The composer suite covers deterministic plans and metrics, candidate
 governance, future-space accounting, override propagation, independent phase
 and cadence, clock/C-phase agreement, normalized and actual-time boundary data,
 voice-body sampling, orchestration-proxy bounds, deterministic K-terrain
-projection, canonical-versus-presentation interpolation, discrete-state
+projection, projection-layout schema and cloning, canonical-versus-presentation interpolation, discrete-state
 preservation, correlated expression, melodic gate bounds, normalized metrics,
 theme-free song data, patch 1.0 migration, composition attachment persistence,
 MIDI structure, and event bounds.

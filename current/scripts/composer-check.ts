@@ -14,6 +14,7 @@ import {
   voiceProjectionSeries,
 } from '../src/composition/visualProjections';
 import { COMPOSITION_EXAMPLES, copyExample } from '../src/composition/examples';
+import { cloneComposerLayout, COMPOSER_LAYOUT_PRESETS, isComposerWorkspaceLayout } from '../src/composition/composerLayouts';
 import { buildCompositionMidi } from '../src/composition/compositionExport';
 import { normalizePatch } from '../src/persistence/patchSchema';
 import type { CanonMetrics, CompositionPlan, CompositionSpec } from '../src/types/composition';
@@ -96,9 +97,17 @@ for (const example of COMPOSITION_EXAMPLES) {
   const voiceSlice = voiceProjectionAtBeat(first, 0);
   assert(Object.values(voiceSeries).every((samples) => samples.length === first.states.length), `${example.title} voice bodies do not share the canonical state sampling grid.`);
   assert(voiceSlice.map((sample) => sample.voice).join(',') === 'melody,pad,bass,pulse', `${example.title} transverse voice slice lost an instrument.`);
-  assert(Object.values(voiceSeries).flat().every((sample) => Number.isFinite(sample.register)
-    && [sample.occupancy, sample.velocity, sample.brightness, sample.onsetActivity, sample.articulation, sample.continuity].every((value) => value >= 0 && value <= 1)), `${example.title} produced an invalid voice-body projection.`);
+  const invalidVoiceSamples = Object.values(voiceSeries).flat().filter((sample) => !(Number.isFinite(sample.registerCenter)
+    && sample.lowRegister - 0.000001 <= sample.registerCenter && sample.registerCenter <= sample.highRegister + 0.000001
+    && [sample.spectralCenter, sample.spectralSpread, sample.occupancy, sample.velocity, sample.onsetActivity, sample.articulation, sample.continuity].every((value) => value >= 0 && value <= 1)));
+  assert(invalidVoiceSamples.length === 0, `${example.title} produced an invalid voice-body projection: ${JSON.stringify(invalidVoiceSamples.slice(0, 2))}`);
   assert(orchestrationCongestion(voiceSlice) >= 0 && orchestrationCongestion(voiceSlice) <= 1, `${example.title} orchestration congestion left its proxy bounds.`);
+  assert(first.events.slice(0, 24).every((event) => {
+    const sample = voiceProjectionAtBeat(first, event.startBeat + Math.min(0.01, event.durationBeats / 2)).find((item) => item.voice === event.voice)!;
+    return sample.active
+      && sample.lowRegister <= Math.min(...event.midiNotes)
+      && sample.highRegister >= Math.max(...event.midiNotes);
+  }), `${example.title} voice footprints do not contain their active MIDI pitches.`);
   const terrainSamples = [0, 0.25, 0.5, 0.75, 1].flatMap((energy) => [0, 0.5, 1].map((spectrum) => projectedConstraintPressure(first, presentationStateAtBeat(first, 0), energy, spectrum)));
   assert(terrainSamples.every((value) => Number.isFinite(value) && value >= 0 && value <= 1), `${example.title} K terrain projection left normalized bounds.`);
   assert(JSON.stringify(terrainSamples) === JSON.stringify([0, 0.25, 0.5, 0.75, 1].flatMap((energy) => [0, 0.5, 1].map((spectrum) => projectedConstraintPressure(first, presentationStateAtBeat(first, 0), energy, spectrum)))), `${example.title} K terrain projection is not deterministic.`);
@@ -155,6 +164,15 @@ for (const example of COMPOSITION_EXAMPLES) {
     assert(JSON.stringify(beforeBoundary) === JSON.stringify(overriddenBeforeBoundary), `${example.title} override altered upstream history.`);
     assert(JSON.stringify(first.states.filter((state) => state.beat >= decision.atBeat)) !== JSON.stringify(overridden.states.filter((state) => state.beat >= decision.atBeat)), `${example.title} override did not propagate downstream.`);
   }
+}
+
+for (const [name, layout] of Object.entries(COMPOSER_LAYOUT_PRESETS)) {
+  assert(isComposerWorkspaceLayout(layout), `${name} is not a valid Composer workspace layout.`);
+  assert(new Set(layout.nodes.map((node) => node.id)).size === layout.nodes.length, `${name} contains duplicate projection-node ids.`);
+  assert(layout.nodes.every((node) => node.width >= 200 && node.height >= 180), `${name} contains an unusably small projection node.`);
+  const cloned = cloneComposerLayout(layout);
+  cloned.nodes[0]!.x += 10;
+  assert(cloned.nodes[0]!.x !== layout.nodes[0]!.x, `${name} layout cloning shares mutable projection state.`);
 }
 
 const governanceSpec: CompositionSpec = {

@@ -26,10 +26,14 @@ export interface PhaseBoundaryDatum {
 export interface VoiceProjectionSample {
   voice: CompositionVoice;
   beat: number;
-  register: number;
+  lowRegister: number;
+  highRegister: number;
+  registerCenter: number;
+  spectralCenter: number;
+  /** Estimated from voice family, active pitch span, and brightness variance. */
+  spectralSpread: number;
   occupancy: number;
   velocity: number;
-  brightness: number;
   onsetActivity: number;
   articulation: number;
   continuity: number;
@@ -81,7 +85,7 @@ export function voiceProjectionSeries(plan: CompositionPlan): Record<Composition
   ])) as Record<CompositionVoice, VoiceProjectionSample[]>;
 }
 
-/** View-only congestion estimate from voice register and brightness overlap. */
+/** View-only register + estimated-spectral footprint intersection. */
 export function orchestrationCongestion(samples: VoiceProjectionSample[]): number {
   const active = samples.filter((sample) => sample.active);
   if (active.length < 2) return 0;
@@ -91,8 +95,14 @@ export function orchestrationCongestion(samples: VoiceProjectionSample[]): numbe
     for (let right = left + 1; right < active.length; right += 1) {
       const a = active[left]!;
       const b = active[right]!;
-      const registerOverlap = 1 - clamp01(Math.abs(a.register - b.register) / 24);
-      const brightnessOverlap = 1 - clamp01(Math.abs(a.brightness - b.brightness) / 0.65);
+      const registerOverlap = rangeOverlapRatio(a.lowRegister, a.highRegister, b.lowRegister, b.highRegister, 2);
+      const brightnessOverlap = rangeOverlapRatio(
+        a.spectralCenter - a.spectralSpread / 2,
+        a.spectralCenter + a.spectralSpread / 2,
+        b.spectralCenter - b.spectralSpread / 2,
+        b.spectralCenter + b.spectralSpread / 2,
+        0.04,
+      );
       const occupancyWeight = Math.sqrt(a.occupancy * b.occupancy);
       weightedOverlap += registerOverlap * brightnessOverlap * occupancyWeight;
       pairs += 1;
@@ -142,21 +152,32 @@ function projectVoice(
   const evidence = activeEvents.length > 0 ? activeEvents : onsets;
   const noteWeights = evidence.flatMap((event) => event.midiNotes.map((note) => ({ note, weight: Math.max(0.05, event.velocity) })));
   const totalNoteWeight = noteWeights.reduce((sum, item) => sum + item.weight, 0);
-  const register = totalNoteWeight > 0
+  const registerCenter = totalNoteWeight > 0
     ? noteWeights.reduce((sum, item) => sum + item.note * item.weight, 0) / totalNoteWeight
     : FALLBACK_REGISTER[voice];
+  const lowRegister = noteWeights.length > 0 ? Math.min(...noteWeights.map((item) => item.note)) : registerCenter;
+  const highRegister = noteWeights.length > 0 ? Math.max(...noteWeights.map((item) => item.note)) : registerCenter;
   const average = (selector: (event: ScoreEvent) => number, fallback: number) => evidence.length > 0
     ? evidence.reduce((sum, event) => sum + selector(event), 0) / evidence.length
     : fallback;
   const occupiedNotes = activeEvents.reduce((sum, event) => sum + Math.max(1, event.midiNotes.length), 0);
   const sustainedBeats = activeEvents.reduce((sum, event) => sum + Math.min(beatsPerBar, event.durationBeats), 0);
+  const spectralCenter = clamp01(average((event) => event.brightness + (event.expression?.brightnessDrift ?? 0) * 0.16, 0.25));
+  const brightnessVariance = evidence.length > 0
+    ? Math.sqrt(evidence.reduce((sum, event) => sum + Math.pow(event.brightness - spectralCenter, 2), 0) / evidence.length)
+    : 0;
+  const voiceSpread = voice === 'pad' ? 0.3 : voice === 'pulse' ? 0.24 : voice === 'bass' ? 0.2 : 0.17;
+  const pitchSpanContribution = clamp01((highRegister - lowRegister) / 36) * 0.18;
   return {
     voice,
     beat,
-    register,
+    lowRegister,
+    highRegister,
+    registerCenter,
+    spectralCenter,
+    spectralSpread: clamp01(voiceSpread + pitchSpanContribution + brightnessVariance * 0.35),
     occupancy: clamp01(occupiedNotes / (voice === 'pad' ? 5 : voice === 'pulse' ? 2 : 3)),
     velocity: clamp01(average((event) => event.velocity, 0)),
-    brightness: clamp01(average((event) => event.brightness + (event.expression?.brightnessDrift ?? 0) * 0.16, 0.25)),
     onsetActivity: clamp01(onsets.length / (voice === 'pulse' ? 2 : 1)),
     articulation: clamp01(average((event) => event.expression?.articulation ?? 0.5, 0.35)),
     continuity: clamp01(sustainedBeats / Math.max(1, beatsPerBar)),
@@ -186,6 +207,19 @@ function lowerPressure(value: number, boundary: number): number {
 
 function uniqueSorted(values: number[]): number[] {
   return [...new Set(values.map((value) => Number(value.toFixed(6))))].sort((left, right) => left - right);
+}
+
+function rangeOverlapRatio(
+  firstLow: number,
+  firstHigh: number,
+  secondLow: number,
+  secondHigh: number,
+  minimumExtent: number,
+): number {
+  const overlap = Math.max(0, Math.min(firstHigh, secondHigh) - Math.max(firstLow, secondLow) + minimumExtent);
+  const firstExtent = Math.max(minimumExtent, firstHigh - firstLow + minimumExtent);
+  const secondExtent = Math.max(minimumExtent, secondHigh - secondLow + minimumExtent);
+  return clamp01(overlap / Math.min(firstExtent, secondExtent));
 }
 
 function clamp01(value: number): number {

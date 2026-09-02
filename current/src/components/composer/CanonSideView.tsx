@@ -22,16 +22,7 @@ const VOICE_COLOR = {
 } as const;
 
 export function CanonSideView({ plan, beat, state, onSeek }: CanonSideViewProps) {
-  const [projection, setProjection] = useState<SideProjectionMode>('whole');
   const [viewMode, setViewMode] = useState<LongitudinalViewMode>('time-body');
-  const x = (value: number) => LEFT + value / plan.durationBeats * WIDTH;
-  const playheadX = x(Math.max(0, Math.min(beat, plan.durationBeats)));
-
-  const handleSeek = (event: PointerEvent<SVGSVGElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const localX = (event.clientX - rect.left) / rect.width * 1220;
-    onSeek(Math.max(0, Math.min(plan.durationBeats, (localX - LEFT) / WIDTH * plan.durationBeats)));
-  };
 
   return (
     <section className="composer-card side-card" aria-label="CANON longitudinal and spatial trajectory view">
@@ -42,7 +33,7 @@ export function CanonSideView({ plan, beat, state, onSeek }: CanonSideViewProps)
             ? 'Time body · orbitable 3D composition'
             : viewMode === 'state-terrain'
               ? 'State terrain · trajectory through K'
-              : projection === 'layers' ? 'Analytical side decomposition' : projection === 'whole' ? 'Composite side body' : 'Side body + score overlay'}</h2>
+              : 'Analytical side projection'}</h2>
         </div>
         <div className="side-header-actions">
           <div className="longitudinal-view-switcher" aria-label="Longitudinal and spatial view">
@@ -52,20 +43,39 @@ export function CanonSideView({ plan, beat, state, onSeek }: CanonSideViewProps)
               </button>
             ))}
           </div>
-          {viewMode === 'side-2d' && (
-            <div className="side-projection-switcher" aria-label="Side projection detail">
-              {(['layers', 'whole', 'overlay'] as SideProjectionMode[]).map((mode) => (
-                <button key={mode} className={projection === mode ? 'active' : ''} onClick={() => setProjection(mode)}>
-                  {mode === 'layers' ? 'Layers' : mode === 'whole' ? 'Whole' : 'Overlay'}
-                </button>
-              ))}
-            </div>
-          )}
           <span className="status-chip subtle">slice x̂(t) → transverse</span>
         </div>
       </header>
 
-      {viewMode === 'side-2d' ? <div className="side-scroll">
+      {viewMode === 'side-2d'
+        ? <CanonSideProjection plan={plan} beat={beat} state={state} onSeek={onSeek} />
+        : <CanonSpatialView plan={plan} beat={beat} state={state} mode={viewMode} onSeek={onSeek} />}
+    </section>
+  );
+}
+
+export function CanonSideProjection({ plan, beat, state, onSeek }: CanonSideViewProps) {
+  const [projection, setProjection] = useState<SideProjectionMode>('whole');
+  const x = (value: number) => LEFT + value / plan.durationBeats * WIDTH;
+  const playheadX = x(Math.max(0, Math.min(beat, plan.durationBeats)));
+  const handleSeek = (event: PointerEvent<SVGSVGElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const localX = (event.clientX - rect.left) / rect.width * 1220;
+    onSeek(Math.max(0, Math.min(plan.durationBeats, (localX - LEFT) / WIDTH * plan.durationBeats)));
+  };
+  return (
+    <div className="side-projection-embedded">
+      <div className="side-embedded-toolbar">
+        <span>{projection === 'layers' ? 'FORM + SCORE + K' : projection === 'whole' ? 'COMPOSITE BODY' : 'BODY + SCORE EVENTS'}</span>
+        <div className="side-projection-switcher nodrag" aria-label="Side projection detail">
+          {(['layers', 'whole', 'overlay'] as SideProjectionMode[]).map((mode) => (
+            <button key={mode} className={projection === mode ? 'active' : ''} onClick={() => setProjection(mode)}>
+              {mode === 'layers' ? 'Layers' : mode === 'whole' ? 'Whole' : 'Overlay'}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="side-scroll nowheel">
         <svg
           className={`canon-side side-${projection}`}
           viewBox="0 0 1220 520"
@@ -92,8 +102,8 @@ export function CanonSideView({ plan, beat, state, onSeek }: CanonSideViewProps)
 
           <CurrentSlice state={state} x={playheadX} composite={projection !== 'layers'} />
         </svg>
-      </div> : <CanonSpatialView plan={plan} beat={beat} state={state} mode={viewMode} onSeek={onSeek} />}
-    </section>
+      </div>
+    </div>
   );
 }
 
