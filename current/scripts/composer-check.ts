@@ -1,10 +1,18 @@
 import {
   dampPresentationState,
   generateComposition,
-  phaseOrbitAlignment,
+  phaseAlignment,
   presentationStateAtBeat,
   stateAtBeat,
 } from '../src/composition/composer';
+import {
+  orchestrationCongestion,
+  phaseBoundaryData,
+  phaseLaneData,
+  projectedConstraintPressure,
+  voiceProjectionAtBeat,
+  voiceProjectionSeries,
+} from '../src/composition/visualProjections';
 import { COMPOSITION_EXAMPLES, copyExample } from '../src/composition/examples';
 import { buildCompositionMidi } from '../src/composition/compositionExport';
 import { normalizePatch } from '../src/persistence/patchSchema';
@@ -70,12 +78,30 @@ for (const example of COMPOSITION_EXAMPLES) {
   assert(first.states.some((state) => Math.abs(state.phase.beat - 0.5) < 0.001), `${example.title} stored beat phase only at zero.`);
   assert(first.states.some((state) => Math.abs(state.phase.phrase - state.phase.section) > 0.05), `${example.title} does not distinguish phrase phase from section phase.`);
   assert(first.states.every((state) => state.cadence.beat > state.cadence.bar && state.cadence.form > 0), `${example.title} has invalid cadence hierarchy ω.`);
-  assert(first.states.every((state) => Math.abs(state.metrics.coherenceComponents.phase - phaseOrbitAlignment(state.phase)) < 0.000001), `${example.title} phase geometry disagrees with C_phase.`);
+  assert(first.states.every((state) => Math.abs(state.metrics.coherenceComponents.phase - phaseAlignment(state.phase)) < 0.000001), `${example.title} phase clocks disagree with C_phase.`);
   assert(first.states.every((state) => state.history.summary.length > 0), `${example.title} is missing history H.`);
   assert(first.states.every((state) => state.constraintEvaluations.length === first.constraints.length), `${example.title} does not evaluate all K constraints.`);
   assert(first.states.every((state) => state.invariantEvaluations.length === first.invariants.length), `${example.title} does not report invariant status.`);
   assert(!containsForbiddenVisualKey({ sections: first.sections, spec: first.spec }), `${example.title} carries a song-owned visual theme.`);
   assert(first.events.every((event) => event.expression), `${example.title} contains events without correlated expressive state.`);
+
+  const phaseLanes = phaseLaneData(first.states[0]!.phase, first.states[0]!.cadence);
+  const phaseBoundaries = phaseBoundaryData(first);
+  assert(phaseLanes.map((lane) => lane.scale).join(',') === 'form,section,phrase,bar,beat', `${example.title} phase lanes lost structural hierarchy.`);
+  assert(phaseLanes.every((lane) => lane.phase >= 0 && lane.phase <= 1 && Math.abs(lane.periodSeconds * lane.cadence - 1) < 0.000001), `${example.title} phase lane period disagrees with ω.`);
+  assert(phaseBoundaries.every((row) => row.boundaries[0] === 0 && row.boundaries.at(-1) === first.durationBeats), `${example.title} boundary alignment does not span the form.`);
+  assert(phaseBoundaries.find((row) => row.scale === 'section')?.boundaries.length === first.sections.length + 1, `${example.title} section alignment lost a boundary.`);
+
+  const voiceSeries = voiceProjectionSeries(first);
+  const voiceSlice = voiceProjectionAtBeat(first, 0);
+  assert(Object.values(voiceSeries).every((samples) => samples.length === first.states.length), `${example.title} voice bodies do not share the canonical state sampling grid.`);
+  assert(voiceSlice.map((sample) => sample.voice).join(',') === 'melody,pad,bass,pulse', `${example.title} transverse voice slice lost an instrument.`);
+  assert(Object.values(voiceSeries).flat().every((sample) => Number.isFinite(sample.register)
+    && [sample.occupancy, sample.velocity, sample.brightness, sample.onsetActivity, sample.articulation, sample.continuity].every((value) => value >= 0 && value <= 1)), `${example.title} produced an invalid voice-body projection.`);
+  assert(orchestrationCongestion(voiceSlice) >= 0 && orchestrationCongestion(voiceSlice) <= 1, `${example.title} orchestration congestion left its proxy bounds.`);
+  const terrainSamples = [0, 0.25, 0.5, 0.75, 1].flatMap((energy) => [0, 0.5, 1].map((spectrum) => projectedConstraintPressure(first, presentationStateAtBeat(first, 0), energy, spectrum)));
+  assert(terrainSamples.every((value) => Number.isFinite(value) && value >= 0 && value <= 1), `${example.title} K terrain projection left normalized bounds.`);
+  assert(JSON.stringify(terrainSamples) === JSON.stringify([0, 0.25, 0.5, 0.75, 1].flatMap((energy) => [0, 0.5, 1].map((spectrum) => projectedConstraintPressure(first, presentationStateAtBeat(first, 0), energy, spectrum)))), `${example.title} K terrain projection is not deterministic.`);
 
   const expressiveEvents = first.events.filter((event) => event.voice === 'melody' && event.expression);
   const velocityDriftChanges = expressiveEvents.slice(1).map((event, index) => Math.abs(event.expression!.velocityDrift - expressiveEvents[index]!.expression!.velocityDrift));
@@ -92,7 +118,7 @@ for (const example of COMPOSITION_EXAMPLES) {
   const liveState = stateAtBeat(first, 2.25);
   assert(Math.abs(liveState.phase.beat - 0.25) < 0.001, `${example.title} live beat phase disagrees with the playhead.`);
   assert(Math.abs(liveState.phase.bar - 2.25 / example.beatsPerBar) < 0.001, `${example.title} live bar phase disagrees with the playhead.`);
-  assert(Math.abs(liveState.metrics.coherenceComponents.phase - phaseOrbitAlignment(liveState.phase)) < 0.000001, `${example.title} live C_phase disagrees with its orbit geometry.`);
+  assert(Math.abs(liveState.metrics.coherenceComponents.phase - phaseAlignment(liveState.phase)) < 0.000001, `${example.title} live C_phase disagrees with its clock alignment.`);
 
   const priorSnapshot = first.states.find((state) => state.beat === 2)!;
   const nextSnapshot = first.states.find((state) => state.beat === 2.5)!;

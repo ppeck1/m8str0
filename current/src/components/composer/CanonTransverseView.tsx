@@ -1,10 +1,11 @@
-import type { CSSProperties } from 'react';
 import { decisionAtBeat } from '../../composition/composer';
+import { orchestrationCongestion, voiceProjectionAtBeat } from '../../composition/visualProjections';
 import type {
   CandidateTransition,
   CompositionPlan,
   MusicalPresentationState,
 } from '../../types/composition';
+import { PhaseLanes } from './PhaseLanes';
 
 interface CanonTransverseViewProps {
   plan: CompositionPlan;
@@ -51,12 +52,16 @@ export function CanonTransverseView({ plan, beat, state }: CanonTransverseViewPr
             <Radar state={state} candidates={candidates} />
           </figure>
 
-          <figure className="transverse-panel phase-orbit-panel">
+          <figure className="transverse-panel phase-lane-panel">
             <figcaption>
-              <b>PHASE ORBITS</b>
+              <b>MULTISCALE PHASE</b>
               <span>C<sub>phase</sub> {percent(state.metrics.coherenceComponents.phase)}</span>
             </figcaption>
-            <PhaseOrbits plan={plan} state={state} />
+            <PhaseLanes plan={plan} beat={beat} state={state} />
+          </figure>
+
+          <figure className="transverse-panel voice-cross-section-panel">
+            <VoiceCrossSection plan={plan} beat={beat} />
           </figure>
         </div>
 
@@ -144,66 +149,56 @@ function Radar({
   );
 }
 
-function PhaseOrbits({ plan, state }: { plan: CompositionPlan; state: MusicalPresentationState }) {
-  const section = plan.sections.find((item) => item.id === state.sectionId) ?? plan.sections[0]!;
-  const phrase = plan.phrases[state.planes.temporal.phraseIndex] ?? plan.phrases[0]!;
-  const scales = [
-    { key: 'beat', radius: 25, value: state.phase.beat, rate: state.cadence.beat, color: 'var(--composer-red)', ticks: fractions(4) },
-    { key: 'bar', radius: 47, value: state.phase.bar, rate: state.cadence.bar, color: 'var(--composer-blue)', ticks: fractions(plan.spec.beatsPerBar) },
-    { key: 'phrase', radius: 69, value: state.phase.phrase, rate: state.cadence.phrase, color: 'var(--composer-orange)', ticks: fractions(Math.max(1, phrase.barCount)) },
-    {
-      key: 'section', radius: 91, value: state.phase.section, rate: state.cadence.section, color: 'var(--composer-mint)',
-      ticks: plan.phrases
-        .filter((item) => item.startBeat >= section.startBeat && item.startBeat < section.startBeat + section.lengthBeats)
-        .map((item) => (item.startBeat - section.startBeat) / section.lengthBeats),
-    },
-    { key: 'form', radius: 113, value: state.phase.form, rate: state.cadence.form, color: 'var(--composer-violet)', ticks: plan.sections.map((item) => item.startBeat / plan.durationBeats) },
-  ] as const;
-  const markers = [...scales].reverse().map((scale) => orbitPoint(scale.value, scale.radius));
-
+function VoiceCrossSection({ plan, beat }: { plan: CompositionPlan; beat: number }) {
+  const voices = voiceProjectionAtBeat(plan, beat);
+  const congestion = orchestrationCongestion(voices);
   return (
-    <div className="phase-orbit-wrap">
-      <svg className="phase-orbits" viewBox="0 0 360 320" role="img" aria-label="Nested phase orbits with moving markers and hierarchy boundaries">
-        <defs>
-          <filter id="phaseMarkerGlow"><feGaussianBlur stdDeviation="2.4" result="blur" /><feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
-        </defs>
-        <g transform="translate(180 154)">
-          {scales.map((scale) => (
-            <g key={scale.key}>
-              <circle r={scale.radius} className="phase-orbit-ring" />
-              {scale.ticks.map((tick, index) => <OrbitTick key={`${scale.key}-${index}`} radius={scale.radius} phase={tick} />)}
-            </g>
-          ))}
-          <polyline className="phase-alignment-line" points={markers.map((point) => `${point.x},${point.y}`).join(' ')} />
-          {scales.map((scale) => {
-            const marker = orbitPoint(scale.value, scale.radius);
+    <>
+      <figcaption>
+        <b>VOICE CROSS-SECTION · ORCHESTRATION</b>
+        <span>{voices.filter((voice) => voice.active).length}/4 active · overlap proxy {percent(congestion)}</span>
+      </figcaption>
+      <div className="voice-cross-section-wrap">
+        <svg className="voice-cross-section" viewBox="0 0 760 230" role="img" aria-label="Instrument bodies at the current transverse slice">
+          <defs>
+            <filter id="voiceBodyGlow"><feGaussianBlur stdDeviation="4" result="blur" /><feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+          </defs>
+          {[36, 48, 60, 72, 84, 96].map((midi) => {
+            const y = registerY(midi);
+            return <g key={midi}><line x1="88" y1={y} x2="706" y2={y} className="voice-register-line" /><text x="72" y={y + 3}>{midi}</text></g>;
+          })}
+          <line x1="397" y1="20" x2="397" y2="205" className="voice-spectrum-midline" />
+          <text x="90" y="219">DARK / NARROW</text><text x="706" y="219" textAnchor="end">BRIGHT / WIDE</text>
+          <text x="14" y="20" className="voice-axis-title">REGISTER</text>
+          {voices.map((voice) => {
+            const x = 150 + voice.brightness * 490;
+            const y = registerY(voice.register);
+            const rx = 12 + voice.brightness * 35 + voice.continuity * 14;
+            const ry = 5 + voice.occupancy * 18;
             return (
-              <g key={`${scale.key}-marker`}>
-                <title>{scale.key} θ {percent(scale.value)} · ω {formatRate(scale.rate)}/s</title>
-                <circle cx={marker.x} cy={marker.y} r="5" fill={scale.color} className="phase-marker" />
+              <g key={voice.voice} className={`voice-body voice-${voice.voice}${voice.active ? ' active' : ' inactive'}`}>
+                <title>{voice.voice}: register {voice.register.toFixed(1)}, occupancy {percent(voice.occupancy)}, velocity {percent(voice.velocity)}, onset activity {percent(voice.onsetActivity)}</title>
+                {voice.active && <ellipse cx={x} cy={y} rx={rx + 9} ry={ry + 7} className="voice-body-halo" />}
+                <ellipse cx={x} cy={y} rx={rx} ry={ry} className="voice-body-shape" opacity={voice.active ? 0.22 + voice.velocity * 0.72 : 0.12} filter={voice.active ? 'url(#voiceBodyGlow)' : undefined} />
+                {voice.onsetActivity > 0.05 && <path d={`M ${x - rx} ${y} L ${x - rx - 9 * voice.onsetActivity} ${y - 7} M ${x + rx} ${y} L ${x + rx + 9 * voice.onsetActivity} ${y + 7}`} className="voice-onset-mark" />}
+                <text x={x} y={y + 3} textAnchor="middle" className="voice-body-label">{voice.voice.toUpperCase()}</text>
               </g>
             );
           })}
-          <circle r="4" className="phase-origin" />
-          <text x="0" y="-4" className="phase-center-label">C<tspan baselineShift="sub">phase</tspan></text>
-          <text x="0" y="11" className="phase-center-value">{percent(state.metrics.coherenceComponents.phase)}</text>
-        </g>
-      </svg>
-      <div className="phase-scale-list">
-        {scales.map((scale) => (
-          <span key={scale.key} style={{ '--phase-color': scale.color } as CSSProperties}>
-            <i /> <b>{scale.key}</b> θ {percent(scale.value)} <em>ω {formatRate(scale.rate)}/s</em>
-          </span>
-        ))}
+        </svg>
+        <div className="voice-projection-legend">
+          <span><b>position</b> register + brightness</span>
+          <span><b>body</b> occupancy + continuity</span>
+          <span><b>intensity</b> velocity</span>
+          <span><b>edge marks</b> onset activity</span>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
-function OrbitTick({ radius, phase }: { radius: number; phase: number }) {
-  const inner = orbitPoint(phase, radius - 3.5);
-  const outer = orbitPoint(phase, radius + 3.5);
-  return <line x1={inner.x} y1={inner.y} x2={outer.x} y2={outer.y} className="phase-boundary-tick" />;
+function registerY(register: number): number {
+  return 201 - Math.max(0, Math.min(1, (register - 34) / 64)) * 172;
 }
 
 function MetricReadout({
@@ -242,19 +237,6 @@ function radarPath(values: number[], cx: number, cy: number, radius: number): st
 function polarPoint(index: number, count: number, value: number, cx: number, cy: number, radius: number) {
   const angle = -Math.PI / 2 + index / count * Math.PI * 2;
   return { x: cx + Math.cos(angle) * radius * value, y: cy + Math.sin(angle) * radius * value };
-}
-
-function orbitPoint(phase: number, radius: number) {
-  const angle = -Math.PI / 2 + phase * Math.PI * 2;
-  return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
-}
-
-function fractions(count: number): number[] {
-  return Array.from({ length: Math.max(1, count) }, (_, index) => index / Math.max(1, count));
-}
-
-function formatRate(value: number): string {
-  return value.toFixed(value < 0.1 ? 3 : value < 1 ? 2 : 1);
 }
 
 function percent(value: number): string {

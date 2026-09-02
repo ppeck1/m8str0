@@ -166,13 +166,18 @@ allocation. Live inspection recomputes exact phase at the playhead.
 θ_form     0..1 per piece      ω_form
 ```
 
-The transverse diagram renders each phase as a marker moving around a complete
-orbit—not as a circular progress bar. The marker coordinates are
-`(cos(2πθ), sin(2πθ))`. Connecting the five markers makes relative alignment
-visible, and the resultant-vector alignment of those markers is the stored
-`C_phase` component of `Cₓ`. Form, section, phrase, bar, and beat boundary ticks
-show how the cycles nest. The Whole side projection carries the same hierarchy
-over the full time axis.
+The transverse diagram exposes the same phase state in two linear projections:
+
+- **Normalized** gives every clock the same visual width, places its current
+  `θ` on a 0–100% ruler, and shows the real period and `ω` beside it.
+- **Alignment** places form, section, phrase, bar, and beat boundaries on one
+  actual-time axis with a shared `NOW` line, making coincident boundaries
+  directly visible.
+
+`C_phase` still uses resultant-vector alignment of the five clock phases
+internally. That unit-circle calculation is an aggregate, not a requirement
+that the interface draw circular instrumentation. The 2D Whole side projection
+carries the same hierarchy over the full time axis.
 
 ## Path-dependent expression
 
@@ -188,21 +193,42 @@ a motif step. High mismatch inside an intentional intensification role may
 shorten a gate; normal phrases no longer default to the detached 74% gate.
 Playback remains fully timestamp-scheduled on the AudioContext clock.
 
-## Three visual orientations
+## Linked visual orientations
 
-- **Side / longitudinal — where have we been?** **Layers** preserves the
-  analytical form, harmony, voice-event, musical, CANON, and `K` lanes.
-  **Whole** renders one composite musical body whose center, height, thickness,
-  intensity, halo, boundary, and deformation encode register, spectral width,
-  density, energy, `Aₛ`, `Ωᵥ`, and `Γ`. **Overlay** adds scheduled score events
-  to that body.
-- **Transverse — where are we now?** The six-axis musical-body radar and nested
-  phase orbits are the literal slice indicated by `x̂(t)` on the side body.
-  Current state dominates, candidate projections remain subtle, and `Cₓ` is
-  expandable below the five compact metric cards.
+- **Longitudinal — where have we been?** **Time Body 3D** preserves time on x,
+  register on y, and spectral width/brightness in depth. The view can show the
+  composite body or derived melody, pad, bass, and pulse bodies, and supports
+  orbit, keyboard rotation, and trajectory seeking. **Side 2D** remains the
+  precise analytical projection: Layers preserves form, harmony, voice-event,
+  musical, CANON, and `K` lanes; Whole renders the composite body; Overlay adds
+  scheduled score events.
+- **State terrain — what does K permit?** **State Terrain 3D** draws history
+  `H`, the planned continuation, and candidate branches against a deterministic
+  energy × spectral-width terrain. Terrain height is a labelled constraint-
+  pressure projection using only boundaries observable in that plane. It does
+  not replace full candidate admissibility and is intentionally presented as a
+  lossy projection of `K`.
+- **Transverse — where are we now?** The six-axis musical-body radar, normalized
+  or aligned phase lanes, and voice cross-section are the literal slice
+  indicated by `x̂(t)`. Current state dominates, candidate projections remain
+  subtle, and `Cₓ` is expandable below the five compact metric cards.
 - **Candidate futures — where can we still go?** Candidate cards show score,
   sampled reachable states, metric changes, invariant effects, constraint
   proximity, corrections, and hard violations through progressive disclosure.
+
+### Voice projections and orchestration
+
+Voice bodies are derived from existing `ScoreEvent` records and do not enlarge
+the canonical musical-state schema. At each canonical sampling beat they derive
+weighted register, active-note occupancy, velocity, brightness, onset activity,
+articulation, and longitudinal continuity. The transverse view uses pairwise
+register/brightness overlap as an explicitly labelled orchestration-congestion
+proxy. It is diagnostic view data, not a new `Cₓ` component.
+
+The saved composition attachment still contains one piece. Comparative timelines
+and true poly-composition require a higher-order container above
+`CompositionAttachment`; they are an extension point, not a cosmetic view toggle
+and are therefore intentionally outside this schema-preserving pass.
 
 ## Theme ownership
 
@@ -241,7 +267,9 @@ npm run build
 
 The composer suite covers deterministic plans and metrics, candidate
 governance, future-space accounting, override propagation, independent phase
-and cadence, phase-orbit/C-phase agreement, canonical-versus-presentation
-interpolation, discrete-state preservation, correlated expression, melodic
-gate bounds, normalized metrics, theme-free song data, patch 1.0 migration,
-composition attachment persistence, MIDI structure, and event bounds.
+and cadence, clock/C-phase agreement, normalized and actual-time boundary data,
+voice-body sampling, orchestration-proxy bounds, deterministic K-terrain
+projection, canonical-versus-presentation interpolation, discrete-state
+preservation, correlated expression, melodic gate bounds, normalized metrics,
+theme-free song data, patch 1.0 migration, composition attachment persistence,
+MIDI structure, and event bounds.

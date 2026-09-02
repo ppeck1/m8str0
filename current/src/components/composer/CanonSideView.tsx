@@ -1,5 +1,6 @@
 import { useState, type PointerEvent } from 'react';
 import type { CompositionPlan, MusicalPresentationState, MusicalStateSnapshot } from '../../types/composition';
+import { CanonSpatialView, type SpatialProjectionMode } from './CanonSpatialView';
 
 interface CanonSideViewProps {
   plan: CompositionPlan;
@@ -9,6 +10,7 @@ interface CanonSideViewProps {
 }
 
 type SideProjectionMode = 'layers' | 'whole' | 'overlay';
+type LongitudinalViewMode = 'side-2d' | SpatialProjectionMode;
 
 const LEFT = 112;
 const RIGHT = 1180;
@@ -21,6 +23,7 @@ const VOICE_COLOR = {
 
 export function CanonSideView({ plan, beat, state, onSeek }: CanonSideViewProps) {
   const [projection, setProjection] = useState<SideProjectionMode>('whole');
+  const [viewMode, setViewMode] = useState<LongitudinalViewMode>('time-body');
   const x = (value: number) => LEFT + value / plan.durationBeats * WIDTH;
   const playheadX = x(Math.max(0, Math.min(beat, plan.durationBeats)));
 
@@ -31,25 +34,38 @@ export function CanonSideView({ plan, beat, state, onSeek }: CanonSideViewProps)
   };
 
   return (
-    <section className="composer-card side-card" aria-label="CANON side trajectory view">
+    <section className="composer-card side-card" aria-label="CANON longitudinal and spatial trajectory view">
       <header className="composer-card-header">
         <div>
-          <span className="eyebrow">SIDE · LONGITUDINAL MUSICAL OBJECT</span>
-          <h2>{projection === 'layers' ? 'Analytical decomposition' : projection === 'whole' ? 'Composite musical body' : 'Composite body + score overlay'}</h2>
+          <span className="eyebrow">LONGITUDINAL · MUSICAL OBJECT + FEASIBLE TERRAIN</span>
+          <h2>{viewMode === 'time-body'
+            ? 'Time body · orbitable 3D composition'
+            : viewMode === 'state-terrain'
+              ? 'State terrain · trajectory through K'
+              : projection === 'layers' ? 'Analytical side decomposition' : projection === 'whole' ? 'Composite side body' : 'Side body + score overlay'}</h2>
         </div>
         <div className="side-header-actions">
-          <div className="side-projection-switcher" aria-label="Side projection detail">
-            {(['layers', 'whole', 'overlay'] as SideProjectionMode[]).map((mode) => (
-              <button key={mode} className={projection === mode ? 'active' : ''} onClick={() => setProjection(mode)}>
-                {mode === 'layers' ? 'Layers' : mode === 'whole' ? 'Whole' : 'Overlay'}
+          <div className="longitudinal-view-switcher" aria-label="Longitudinal and spatial view">
+            {(['side-2d', 'time-body', 'state-terrain'] as LongitudinalViewMode[]).map((mode) => (
+              <button key={mode} className={viewMode === mode ? 'active' : ''} onClick={() => setViewMode(mode)}>
+                {mode === 'side-2d' ? 'Side 2D' : mode === 'time-body' ? 'Time Body 3D' : 'State Terrain 3D'}
               </button>
             ))}
           </div>
+          {viewMode === 'side-2d' && (
+            <div className="side-projection-switcher" aria-label="Side projection detail">
+              {(['layers', 'whole', 'overlay'] as SideProjectionMode[]).map((mode) => (
+                <button key={mode} className={projection === mode ? 'active' : ''} onClick={() => setProjection(mode)}>
+                  {mode === 'layers' ? 'Layers' : mode === 'whole' ? 'Whole' : 'Overlay'}
+                </button>
+              ))}
+            </div>
+          )}
           <span className="status-chip subtle">slice x̂(t) → transverse</span>
         </div>
       </header>
 
-      <div className="side-scroll">
+      {viewMode === 'side-2d' ? <div className="side-scroll">
         <svg
           className={`canon-side side-${projection}`}
           viewBox="0 0 1220 520"
@@ -76,7 +92,7 @@ export function CanonSideView({ plan, beat, state, onSeek }: CanonSideViewProps)
 
           <CurrentSlice state={state} x={playheadX} composite={projection !== 'layers'} />
         </svg>
-      </div>
+      </div> : <CanonSpatialView plan={plan} beat={beat} state={state} mode={viewMode} onSeek={onSeek} />}
     </section>
   );
 }

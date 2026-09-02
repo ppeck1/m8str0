@@ -245,13 +245,16 @@ export function decisionAtBeat(plan: CompositionPlan, beat: number): CanonDecisi
   return selected ?? plan.decisions[0] ?? null;
 }
 
-/** Resultant-vector alignment of the five nested phase orbits. */
-export function phaseOrbitAlignment(phase: MultiscalePhase): number {
+/** Resultant-vector alignment of the five nested structural clocks. */
+export function phaseAlignment(phase: MultiscalePhase): number {
   const angles = Object.values(phase).map((value) => value * Math.PI * 2);
   const x = average(angles.map(Math.cos));
   const y = average(angles.map(Math.sin));
   return clamp01(Math.sqrt(x * x + y * y));
 }
+
+/** @deprecated Use phaseAlignment; retained for plan-tool compatibility. */
+export const phaseOrbitAlignment = phaseAlignment;
 
 function snapshotBounds(states: MusicalStateSnapshot[], beat: number): {
   from: MusicalStateSnapshot;
@@ -378,7 +381,7 @@ function blendContinuousSnapshot(
 }
 
 function metricsAtPhase(metrics: CanonMetrics, phase: MultiscalePhase): CanonMetrics {
-  const coherenceComponents = { ...metrics.coherenceComponents, phase: phaseOrbitAlignment(phase) };
+  const coherenceComponents = { ...metrics.coherenceComponents, phase: phaseAlignment(phase) };
   return {
     ...metrics,
     coherenceComponents,

@@ -106,7 +106,7 @@ contract.
 | **Audio Engine** | Web Audio API graph rebuilt on topology change; CV→AudioParam bridging at 60 fps |
 | **Step Sequencer** | Interactive step grid with inline mini-piano, live step indicator, 4 playback modes |
 | **CANON Composer** | Seeded, path-dependent composition planner with explicit history `H`, operational invariants, musical constraint set `K`, and inspectable candidate governance |
-| **CANON Views** | Linked transverse slice plus Layers, Whole, and Overlay longitudinal projections of the same musical object |
+| **CANON Views** | Linked transverse slice, normalized/aligned phase lanes, voice orchestration, analytical side view, orbitable 3D time body, and projected constraint terrain |
 | **Transport** | Play/Stop, BPM, loop length, loop-locked master WAV capture |
 | **Modulation** | LFO, Clock, Slew/EMA, Math, Quantize nodes all live-connect to any compatible port |
 | **CV Bus** | `PortBus` map cleared and re-evaluated every frame; zero-latency modulation |
@@ -150,8 +150,9 @@ Switch between modes via the toolbar or by pressing **ESC** (exits Perform → G
 - Choose a song from the composer library or edit its title, tonic, mode, character, tempo, length, seed, preserved goal, and invariant set.
 - **Generate changes** produces the same score whenever the same specification and seed are used.
 - The immutable plan keeps half-beat CANON snapshots. A separate presentation state `x̂(t)` interpolates continuous dimensions between them and applies 190 ms of display-only damping during playback; discrete musical identity and constraint status never blend.
-- **Transverse** is a literal slice through that presentation state: a dominant musical-body radar beside true phase orbits whose moving markers and boundary ticks expose multiscale alignment.
-- **Side** offers **Layers** (the original analytical decomposition), **Whole** (a composite tube/ribbon), and **Overlay** (the body plus score events). Register controls the centerline, spectral width its height, density its thickness, energy its intensity, `Aₛ` its halo, `Ωᵥ` its edge confidence, and `Γ` its deformation.
+- **Transverse** is a literal slice through that presentation state: a dominant musical-body radar, a voice/orchestration cross-section, and two phase-lane modes. **Normalized** gives every clock the same width; **Alignment** puts their boundaries on one actual-time ruler.
+- **Longitudinal** defaults to an orbitable **Time Body 3D** view. It can separate melody, pad, bass, and pulse into derived voice bodies or show the composite body. **State Terrain 3D** separates what the music is from a diagnostic energy × spectrum projection of what `K` permits. The original **Side 2D** Layers, Whole, and Overlay views remain available.
+- Voice bodies are score projections, not extra CANON state. Register and brightness place each voice, occupancy and continuity shape it, velocity sets intensity, and onset activity marks its surface. The transverse overlap proxy helps expose orchestration congestion without pretending to be a canonical CANON metric.
 - Candidate cards explain three possible section transitions and six deterministically sampled next states. Choosing another future regenerates the downstream trajectory and records the override in the patch.
 - Editable invariants compile into traceable hard/soft musical constraints when a grounded measurement exists. Structural invariants remain explicitly human-reviewed instead of receiving a fabricated score.
 - `Cₓ` expands into phase, tonal, motif, energy-density, spectral, and structural components. `Aₛ` comes from the viable ratio and diversity of sampled reachable states rather than a transformation preset.
