@@ -70,6 +70,30 @@ recall, inversion, fragmentation, augmentation, reharmonization, register
 shift, rhythmic displacement, density expansion/contraction, and spectral
 opening/closing.
 
+## Canonical state and presentation state
+
+The plan retains immutable half-beat `MusicalStateSnapshot` records. Those are
+the auditable CANON/planning history and are not rewritten to make animation
+look smoother. The interface derives a separate runtime projection:
+
+```text
+canonical xᵢ ───────── xᵢ₊₁
+             ↘       ↙
+        presentation x̂(t)
+```
+
+`presentationStateAtBeat()` linearly interpolates energy, density, spectral
+width, register, motif similarity, nested plane values, and normalized CANON
+metrics. Chord, section, transformation, motif pitch selection, `H`, hard
+constraint status, and invariant status remain discrete and come from the most
+recent canonical sample. Phase is calculated directly from the playhead rather
+than interpolated.
+
+During playback the React presentation hook adds a 190 ms exponential moving
+average to continuous values only. This is deliberately named **visual
+damping**: it never enters `CompositionPlan`, candidate evaluation, score
+export, MIDI, or audio scheduling.
+
 ## Operational invariants and K
 
 The editable invariant text is preserved verbatim. Recognized musical intents
@@ -142,14 +166,40 @@ allocation. Live inspection recomputes exact phase at the playhead.
 θ_form     0..1 per piece      ω_form
 ```
 
+The transverse diagram renders each phase as a marker moving around a complete
+orbit—not as a circular progress bar. The marker coordinates are
+`(cos(2πθ), sin(2πθ))`. Connecting the five markers makes relative alignment
+visible, and the resultant-vector alignment of those markers is the stored
+`C_phase` component of `Cₓ`. Form, section, phrase, bar, and beat boundary ticks
+show how the cycles nest. The Whole side projection carries the same hierarchy
+over the full time axis.
+
+## Path-dependent expression
+
+Score expression is also deterministic and stateful. A compact correlated
+drift persists from event to event and pulls toward targets derived from
+energy, `Γ`, phrase phase, articulation pressure, unresolved tension, and
+recent `H` trends. It influences velocity, timing, density, brightness, and
+melodic gate duration. Discrete rest choices remain keyed and deterministic,
+but they no longer share a random stream with expressive motion.
+
+For non-ambient styles, ordinary melodic gates occupy approximately 84–96% of
+a motif step. High mismatch inside an intentional intensification role may
+shorten a gate; normal phrases no longer default to the detached 74% gate.
+Playback remains fully timestamp-scheduled on the AudioContext clock.
+
 ## Three visual orientations
 
-- **Side / longitudinal — where have we been?** Form, harmony, voice events,
-  musical trajectories, `Cₓ`, `Aₛ`, `Ωᵥ`, `Π`, and `Γ` share one time axis.
-  Dashed `K` overlays show active density and headroom boundaries.
-- **Transverse — where are we now?** The six-axis radar remains compact.
-  Current state dominates, candidate projections remain subtle, `Cₓ` is
-  expandable, and the `θ`/`ω` hierarchy is visible beside it.
+- **Side / longitudinal — where have we been?** **Layers** preserves the
+  analytical form, harmony, voice-event, musical, CANON, and `K` lanes.
+  **Whole** renders one composite musical body whose center, height, thickness,
+  intensity, halo, boundary, and deformation encode register, spectral width,
+  density, energy, `Aₛ`, `Ωᵥ`, and `Γ`. **Overlay** adds scheduled score events
+  to that body.
+- **Transverse — where are we now?** The six-axis musical-body radar and nested
+  phase orbits are the literal slice indicated by `x̂(t)` on the side body.
+  Current state dominates, candidate projections remain subtle, and `Cₓ` is
+  expandable below the five compact metric cards.
 - **Candidate futures — where can we still go?** Candidate cards show score,
   sampled reachable states, metric changes, invariant effects, constraint
   proximity, corrections, and hard violations through progressive disclosure.
@@ -173,7 +223,9 @@ against `AudioContext.currentTime` and renders through M8str0's master output,
 analysis, and capture chain.
 
 New plans use `m8str0.plan.v2`. A saved `m8str0.plan.v1` attachment is
-regenerated from its preserved spec and overrides when Composer opens. Patch
+regenerated from its preserved spec and overrides when Composer opens. An
+earlier v2 plan without correlated-expression metadata is upgraded the same
+way. Patch
 versions `1.0` and `1.1`, `.m8patch`, `.m8composition.json`, `.m8score.json`,
 MIDI, and real-time WAV capture remain supported.
 
@@ -189,5 +241,7 @@ npm run build
 
 The composer suite covers deterministic plans and metrics, candidate
 governance, future-space accounting, override propagation, independent phase
-and cadence, normalized metric bounds, theme-free song data, patch 1.0
-migration, composition attachment persistence, MIDI structure, and event bounds.
+and cadence, phase-orbit/C-phase agreement, canonical-versus-presentation
+interpolation, discrete-state preservation, correlated expression, melodic
+gate bounds, normalized metrics, theme-free song data, patch 1.0 migration,
+composition attachment persistence, MIDI structure, and event bounds.

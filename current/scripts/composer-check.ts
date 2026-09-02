@@ -1,4 +1,10 @@
-import { generateComposition, stateAtBeat } from '../src/composition/composer';
+import {
+  dampPresentationState,
+  generateComposition,
+  phaseOrbitAlignment,
+  presentationStateAtBeat,
+  stateAtBeat,
+} from '../src/composition/composer';
 import { COMPOSITION_EXAMPLES, copyExample } from '../src/composition/examples';
 import { buildCompositionMidi } from '../src/composition/compositionExport';
 import { normalizePatch } from '../src/persistence/patchSchema';
@@ -64,14 +70,47 @@ for (const example of COMPOSITION_EXAMPLES) {
   assert(first.states.some((state) => Math.abs(state.phase.beat - 0.5) < 0.001), `${example.title} stored beat phase only at zero.`);
   assert(first.states.some((state) => Math.abs(state.phase.phrase - state.phase.section) > 0.05), `${example.title} does not distinguish phrase phase from section phase.`);
   assert(first.states.every((state) => state.cadence.beat > state.cadence.bar && state.cadence.form > 0), `${example.title} has invalid cadence hierarchy ω.`);
+  assert(first.states.every((state) => Math.abs(state.metrics.coherenceComponents.phase - phaseOrbitAlignment(state.phase)) < 0.000001), `${example.title} phase geometry disagrees with C_phase.`);
   assert(first.states.every((state) => state.history.summary.length > 0), `${example.title} is missing history H.`);
   assert(first.states.every((state) => state.constraintEvaluations.length === first.constraints.length), `${example.title} does not evaluate all K constraints.`);
   assert(first.states.every((state) => state.invariantEvaluations.length === first.invariants.length), `${example.title} does not report invariant status.`);
   assert(!containsForbiddenVisualKey({ sections: first.sections, spec: first.spec }), `${example.title} carries a song-owned visual theme.`);
+  assert(first.events.every((event) => event.expression), `${example.title} contains events without correlated expressive state.`);
+
+  const expressiveEvents = first.events.filter((event) => event.voice === 'melody' && event.expression);
+  const velocityDriftChanges = expressiveEvents.slice(1).map((event, index) => Math.abs(event.expression!.velocityDrift - expressiveEvents[index]!.expression!.velocityDrift));
+  const timingDriftChanges = expressiveEvents.slice(1).map((event, index) => Math.abs(event.expression!.timingDrift - expressiveEvents[index]!.expression!.timingDrift));
+  assert(velocityDriftChanges.reduce((sum, value) => sum + value, 0) / Math.max(1, velocityDriftChanges.length) < 0.16, `${example.title} velocity expression behaves like white noise.`);
+  assert(timingDriftChanges.reduce((sum, value) => sum + value, 0) / Math.max(1, timingDriftChanges.length) < 0.13, `${example.title} timing expression behaves like white noise.`);
+  assert(expressiveEvents.some((event) => (event.expression?.historyInfluence ?? 0) > 0.01), `${example.title} expression never responds to H.`);
+  if (example.style !== 'ambient') {
+    const stepBeats = example.beatsPerBar / example.motif.length;
+    const unclippedMelody = expressiveEvents.filter((event) => event.startBeat + event.durationBeats < first.durationBeats - 0.01);
+    assert(unclippedMelody.every((event) => event.durationBeats / stepBeats >= 0.84 && event.durationBeats / stepBeats <= 0.961), `${example.title} melody gate left the deliberate articulation range.`);
+  }
 
   const liveState = stateAtBeat(first, 2.25);
   assert(Math.abs(liveState.phase.beat - 0.25) < 0.001, `${example.title} live beat phase disagrees with the playhead.`);
   assert(Math.abs(liveState.phase.bar - 2.25 / example.beatsPerBar) < 0.001, `${example.title} live bar phase disagrees with the playhead.`);
+  assert(Math.abs(liveState.metrics.coherenceComponents.phase - phaseOrbitAlignment(liveState.phase)) < 0.000001, `${example.title} live C_phase disagrees with its orbit geometry.`);
+
+  const priorSnapshot = first.states.find((state) => state.beat === 2)!;
+  const nextSnapshot = first.states.find((state) => state.beat === 2.5)!;
+  const presentation = presentationStateAtBeat(first, 2.25);
+  assert(presentation.presentation.fromBeat === 2 && presentation.presentation.toBeat === 2.5 && Math.abs(presentation.presentation.mix - 0.5) < 0.001, `${example.title} presentation state did not bracket the playhead.`);
+  assert(Math.abs(presentation.energy - (priorSnapshot.energy + nextSnapshot.energy) / 2) < 0.000001, `${example.title} presentation energy is not interpolated.`);
+  assert(Math.abs(presentation.planes.tonal.register - (priorSnapshot.planes.tonal.register + nextSnapshot.planes.tonal.register) / 2) < 0.000001, `${example.title} presentation register is not interpolated.`);
+  assert(Math.abs(presentation.metrics.accessibleFutures - (priorSnapshot.metrics.accessibleFutures + nextSnapshot.metrics.accessibleFutures) / 2) < 0.000001, `${example.title} presentation A_s is not interpolated.`);
+  assert(presentation.chord === priorSnapshot.chord && presentation.sectionId === priorSnapshot.sectionId, `${example.title} interpolated a discrete musical identity.`);
+  assert(JSON.stringify(presentation.planes.tonal.motifPitchState) === JSON.stringify(priorSnapshot.planes.tonal.motifPitchState), `${example.title} interpolated a discrete motif selection.`);
+  assert(JSON.stringify(presentation.constraintEvaluations) === JSON.stringify(priorSnapshot.constraintEvaluations), `${example.title} interpolated discrete K status.`);
+  assert(liveState.energy === priorSnapshot.energy, `${example.title} mutated canonical zero-order snapshot lookup.`);
+
+  const laterPresentation = presentationStateAtBeat(first, 2.4);
+  const dampedPresentation = dampPresentationState(presentation, laterPresentation, 0.25);
+  assert(dampedPresentation.energy >= Math.min(presentation.energy, laterPresentation.energy) && dampedPresentation.energy <= Math.max(presentation.energy, laterPresentation.energy), `${example.title} visual damping overshot its continuous target.`);
+  assert(dampedPresentation.phase === laterPresentation.phase && dampedPresentation.presentation === laterPresentation.presentation, `${example.title} visual damping delayed phase or interpolation provenance.`);
+  assert(dampedPresentation.chord === laterPresentation.chord, `${example.title} visual damping delayed a discrete chord boundary.`);
 
   const midi = buildCompositionMidi(first);
   assert(String.fromCharCode(...midi.slice(0, 4)) === 'MThd', `${example.title} did not produce a valid MIDI header.`);

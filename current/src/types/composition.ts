@@ -309,6 +309,22 @@ export interface ScoreEvent {
   midiNotes: number[];
   velocity: number;
   brightness: number;
+  /** Optional deterministic, history-coupled expression used to shape this event. */
+  expression?: ExpressiveState;
+}
+
+/**
+ * Slowly evolving performance state. Signed drift channels remain in [-1, 1];
+ * articulation and historyInfluence are normalized. This is expressive memory,
+ * not an additional CANON metric.
+ */
+export interface ExpressiveState {
+  velocityDrift: number;
+  timingDrift: number;
+  articulation: number;
+  brightnessDrift: number;
+  densityDrift: number;
+  historyInfluence: number;
 }
 
 export interface MusicalStateSnapshot {
@@ -330,6 +346,17 @@ export interface MusicalStateSnapshot {
   history: MusicalHistorySummary;
   constraintEvaluations: ConstraintEvaluation[];
   invariantEvaluations: InvariantEvaluation[];
+}
+
+export interface PresentationInterpolation {
+  fromBeat: number;
+  toBeat: number;
+  mix: number;
+}
+
+/** Display/runtime projection interpolated from immutable canonical snapshots. */
+export interface MusicalPresentationState extends MusicalStateSnapshot {
+  presentation: PresentationInterpolation;
 }
 
 export interface ProjectionObservability {

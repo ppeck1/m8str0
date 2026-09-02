@@ -18,12 +18,15 @@ import type {
   CompositionSection,
   CompositionSpec,
   ConstraintEvaluation,
+  ExpressiveState,
   InvariantEvaluation,
   MismatchComponents,
+  MultiscalePhase,
   MusicalConstraint,
   MusicalHistorySummary,
   MusicalMode,
   MusicalPlanes,
+  MusicalPresentationState,
   MusicalStateSnapshot,
   OperationalInvariant,
   ScoreEvent,
@@ -150,14 +153,13 @@ export function generateComposition(
     startBeat += section.lengthBeats;
   }
 
-  const events = buildEvents(spec, sections);
   const durationBeats = spec.bars * spec.beatsPerBar;
+  const states = buildStateTrajectory(spec, sections, sectionTargets, phrases, decisions, constraints, invariants);
+  const events = buildEvents(spec, sections, states);
   for (const event of events) {
     event.durationBeats = Math.max(0.01, Math.min(event.durationBeats, durationBeats - event.startBeat));
   }
   events.sort((a, b) => a.startBeat - b.startBeat || a.voice.localeCompare(b.voice));
-
-  const states = buildStateTrajectory(spec, sections, sectionTargets, phrases, decisions, constraints, invariants);
 
   return {
     schemaVersion: 'm8str0.plan.v2',
@@ -178,38 +180,59 @@ export function generateComposition(
 }
 
 export function stateAtBeat(plan: CompositionPlan, beat: number): MusicalStateSnapshot {
-  let selected = plan.states[0]!;
-  for (const state of plan.states) {
-    if (state.beat > beat) break;
-    selected = state;
-  }
+  const selected = snapshotBounds(plan.states, beat).from;
   if (plan.schemaVersion !== 'm8str0.plan.v2' || !plan.phrases?.length || !selected.planes) return selected;
 
   const clampedBeat = Math.max(0, Math.min(beat, Math.max(0, plan.durationBeats - 0.0001)));
-  const section = sectionAtBeat(plan.sections, clampedBeat);
-  const phrase = phraseAtBeat(plan.phrases, clampedBeat);
-  const phase = phaseAt(clampedBeat, plan.spec, section, phrase, plan.durationBeats);
-  const cadence = cadenceAt(plan.spec, section, phrase, plan.durationBeats);
-  const bar = Math.floor(clampedBeat / plan.spec.beatsPerBar);
+  return withLiveCoordinates(plan, selected, clampedBeat);
+}
+
+/**
+ * Continuous display/runtime projection x-hat(t). The plan's half-beat samples
+ * remain unchanged; only continuous fields blend between their neighbors.
+ */
+export function presentationStateAtBeat(plan: CompositionPlan, beat: number): MusicalPresentationState {
+  const clampedBeat = Math.max(0, Math.min(beat, Math.max(0, plan.durationBeats - 0.0001)));
+  const { from, to } = snapshotBounds(plan.states, clampedBeat);
+  const span = Math.max(0, to.beat - from.beat);
+  const mix = span > 0 ? clamp01((clampedBeat - from.beat) / span) : 0;
+  const blended = plan.schemaVersion === 'm8str0.plan.v2' && from.planes && to.planes
+    ? blendContinuousSnapshot(from, to, mix, from)
+    : from;
   return {
-    ...selected,
-    beat: clampedBeat,
-    bar,
-    phase,
-    cadence,
+    ...withLiveCoordinates(plan, blended, clampedBeat),
+    presentation: { fromBeat: from.beat, toBeat: to.beat, mix },
+  };
+}
+
+/** Apply display-only EMA damping without mutating or relabeling CANON state. */
+export function dampPresentationState(
+  previous: MusicalPresentationState,
+  target: MusicalPresentationState,
+  alpha: number,
+): MusicalPresentationState {
+  const blended = blendContinuousSnapshot(previous, target, clamp01(alpha), target);
+  return {
+    ...blended,
+    beat: target.beat,
+    bar: target.bar,
+    phase: target.phase,
+    cadence: target.cadence,
+    metrics: metricsAtPhase(blended.metrics, target.phase),
     planes: {
-      ...selected.planes,
+      ...blended.planes,
       temporal: {
-        ...selected.planes.temporal,
-        beat: clampedBeat,
-        bar,
-        phraseIndex: phrase.index,
+        ...blended.planes.temporal,
+        beat: target.beat,
+        bar: target.bar,
+        phraseIndex: target.planes.temporal.phraseIndex,
       },
       structural: {
-        ...selected.planes.structural,
-        formPosition: phase.form,
+        ...blended.planes.structural,
+        formPosition: target.phase.form,
       },
     },
+    presentation: target.presentation,
   };
 }
 
@@ -220,6 +243,154 @@ export function decisionAtBeat(plan: CompositionPlan, beat: number): CanonDecisi
     selected = decision;
   }
   return selected ?? plan.decisions[0] ?? null;
+}
+
+/** Resultant-vector alignment of the five nested phase orbits. */
+export function phaseOrbitAlignment(phase: MultiscalePhase): number {
+  const angles = Object.values(phase).map((value) => value * Math.PI * 2);
+  const x = average(angles.map(Math.cos));
+  const y = average(angles.map(Math.sin));
+  return clamp01(Math.sqrt(x * x + y * y));
+}
+
+function snapshotBounds(states: MusicalStateSnapshot[], beat: number): {
+  from: MusicalStateSnapshot;
+  to: MusicalStateSnapshot;
+} {
+  let from = states[0]!;
+  let to = states[states.length - 1] ?? from;
+  for (const state of states) {
+    if (state.beat <= beat) from = state;
+    if (state.beat >= beat) { to = state; break; }
+  }
+  return { from, to };
+}
+
+function withLiveCoordinates(
+  plan: CompositionPlan,
+  state: MusicalStateSnapshot,
+  beat: number,
+): MusicalStateSnapshot {
+  if (plan.schemaVersion !== 'm8str0.plan.v2' || !plan.phrases?.length || !state.planes) return state;
+  const section = sectionAtBeat(plan.sections, beat);
+  const phrase = phraseAtBeat(plan.phrases, beat);
+  const phase = phaseAt(beat, plan.spec, section, phrase, plan.durationBeats);
+  const cadence = cadenceAt(plan.spec, section, phrase, plan.durationBeats);
+  const bar = Math.floor(beat / plan.spec.beatsPerBar);
+  return {
+    ...state,
+    beat,
+    bar,
+    phase,
+    cadence,
+    metrics: metricsAtPhase(state.metrics, phase),
+    planes: {
+      ...state.planes,
+      temporal: {
+        ...state.planes.temporal,
+        beat,
+        bar,
+        phraseIndex: phrase.index,
+      },
+      structural: {
+        ...state.planes.structural,
+        formPosition: phase.form,
+      },
+    },
+  };
+}
+
+function blendContinuousSnapshot(
+  from: MusicalStateSnapshot,
+  to: MusicalStateSnapshot,
+  mix: number,
+  discrete: MusicalStateSnapshot,
+): MusicalStateSnapshot {
+  const t = clamp01(mix);
+  const coherenceComponents: CoherenceComponents = {
+    phase: lerp(from.metrics.coherenceComponents.phase, to.metrics.coherenceComponents.phase, t),
+    tonal: lerp(from.metrics.coherenceComponents.tonal, to.metrics.coherenceComponents.tonal, t),
+    motif: lerp(from.metrics.coherenceComponents.motif, to.metrics.coherenceComponents.motif, t),
+    energyDensity: lerp(from.metrics.coherenceComponents.energyDensity, to.metrics.coherenceComponents.energyDensity, t),
+    spectral: lerp(from.metrics.coherenceComponents.spectral, to.metrics.coherenceComponents.spectral, t),
+    structural: lerp(from.metrics.coherenceComponents.structural, to.metrics.coherenceComponents.structural, t),
+  };
+  const mismatchComponents: MismatchComponents = {
+    energyDensity: lerp(from.metrics.mismatchComponents.energyDensity, to.metrics.mismatchComponents.energyDensity, t),
+    energySpectrum: lerp(from.metrics.mismatchComponents.energySpectrum, to.metrics.mismatchComponents.energySpectrum, t),
+    tensionForm: lerp(from.metrics.mismatchComponents.tensionForm, to.metrics.mismatchComponents.tensionForm, t),
+    motifNovelty: lerp(from.metrics.mismatchComponents.motifNovelty, to.metrics.mismatchComponents.motifNovelty, t),
+    registerDensity: lerp(from.metrics.mismatchComponents.registerDensity, to.metrics.mismatchComponents.registerDensity, t),
+    rhythmRole: lerp(from.metrics.mismatchComponents.rhythmRole, to.metrics.mismatchComponents.rhythmRole, t),
+  };
+  const metrics: CanonMetrics = {
+    coherence: lerp(from.metrics.coherence, to.metrics.coherence, t),
+    coherenceComponents,
+    accessibleFutures: lerp(from.metrics.accessibleFutures, to.metrics.accessibleFutures, t),
+    headroom: lerp(from.metrics.headroom, to.metrics.headroom, t),
+    pressure: lerp(from.metrics.pressure, to.metrics.pressure, t),
+    mismatchGradient: lerp(from.metrics.mismatchGradient, to.metrics.mismatchGradient, t),
+    mismatchComponents,
+    novelty: lerp(from.metrics.novelty, to.metrics.novelty, t),
+  };
+  const planes: MusicalPlanes = {
+    tonal: {
+      ...discrete.planes.tonal,
+      harmonicTension: lerp(from.planes.tonal.harmonicTension, to.planes.tonal.harmonicTension, t),
+      tonalStability: lerp(from.planes.tonal.tonalStability, to.planes.tonal.tonalStability, t),
+      register: lerp(from.planes.tonal.register, to.planes.tonal.register, t),
+    },
+    temporal: {
+      ...discrete.planes.temporal,
+      rhythmicDensity: lerp(from.planes.temporal.rhythmicDensity, to.planes.temporal.rhythmicDensity, t),
+      rhythmicActivity: lerp(from.planes.temporal.rhythmicActivity, to.planes.temporal.rhythmicActivity, t),
+      pulseLegibility: lerp(from.planes.temporal.pulseLegibility, to.planes.temporal.pulseLegibility, t),
+      syncopation: lerp(from.planes.temporal.syncopation, to.planes.temporal.syncopation, t),
+      cadenceStrength: lerp(from.planes.temporal.cadenceStrength, to.planes.temporal.cadenceStrength, t),
+    },
+    energetic: {
+      energy: lerp(from.planes.energetic.energy, to.planes.energetic.energy, t),
+      density: lerp(from.planes.energetic.density, to.planes.energetic.density, t),
+      articulationPressure: lerp(from.planes.energetic.articulationPressure, to.planes.energetic.articulationPressure, t),
+    },
+    spectral: {
+      brightness: lerp(from.planes.spectral.brightness, to.planes.spectral.brightness, t),
+      spectralWidth: lerp(from.planes.spectral.spectralWidth, to.planes.spectral.spectralWidth, t),
+      harmonicLoad: lerp(from.planes.spectral.harmonicLoad, to.planes.spectral.harmonicLoad, t),
+    },
+    structural: {
+      ...discrete.planes.structural,
+      motifIdentity: lerp(from.planes.structural.motifIdentity, to.planes.structural.motifIdentity, t),
+      novelty: lerp(from.planes.structural.novelty, to.planes.structural.novelty, t),
+      formPosition: lerp(from.planes.structural.formPosition, to.planes.structural.formPosition, t),
+    },
+  };
+  return {
+    ...discrete,
+    energy: planes.energetic.energy,
+    density: planes.energetic.density,
+    spectralWidth: planes.spectral.spectralWidth,
+    tension: planes.tonal.harmonicTension,
+    motifSimilarity: planes.structural.motifIdentity,
+    planes,
+    metrics,
+  };
+}
+
+function metricsAtPhase(metrics: CanonMetrics, phase: MultiscalePhase): CanonMetrics {
+  const coherenceComponents = { ...metrics.coherenceComponents, phase: phaseOrbitAlignment(phase) };
+  return {
+    ...metrics,
+    coherenceComponents,
+    coherence: weightedAverage(coherenceComponents, {
+      phase: 0.13,
+      tonal: 0.18,
+      motif: 0.19,
+      energyDensity: 0.17,
+      spectral: 0.14,
+      structural: 0.19,
+    }),
+  };
 }
 
 function buildDecision(
@@ -584,7 +755,8 @@ function buildStateTrajectory(
   const states: MusicalStateSnapshot[] = [];
   const durationBeats = spec.bars * spec.beatsPerBar;
   const resolution = 0.5;
-  for (let beat = 0; beat < durationBeats; beat += resolution) {
+  let densityDrift = 0;
+  for (let beat = 0, sampleIndex = 0; beat < durationBeats; beat += resolution, sampleIndex++) {
     const sectionIndex = Math.max(0, sections.findIndex((section) => beat >= section.startBeat && beat < section.startBeat + section.lengthBeats));
     const section = sections[sectionIndex] ?? sections[sections.length - 1]!;
     const target = targets[sectionIndex] ?? targets[targets.length - 1]!;
@@ -597,7 +769,14 @@ function buildStateTrajectory(
     const phrase = phraseAtBeat(phrases, beat);
     const phase = phaseAt(beat, spec, section, phrase, durationBeats);
     const cadence = cadenceAt(spec, section, phrase, durationBeats);
-    const planes = interpolatePlanes(spec, section, prior, target, chordDegree, beat, bar, phrase.index, eased);
+    densityDrift = correlatedDrift(
+      densityDrift,
+      0,
+      signedNoise(spec.seed, `state-density:${sampleIndex}`, 1),
+      0.88,
+      0.12,
+    );
+    const planes = interpolatePlanes(spec, section, prior, target, chordDegree, beat, bar, phrase.index, eased, densityDrift);
     const history = historyFromStates(states, planes, sections, sectionIndex, beat, spec.beatsPerBar);
     const context = evaluationContext(spec, sectionIndex, section.label, section.trajectoryRole, history);
     const sectionDecision = sectionIndex > 0 ? decisions[sectionIndex - 1] : null;
@@ -618,7 +797,7 @@ function buildStateTrajectory(
       tension: planes.tonal.harmonicTension,
       motifSimilarity: planes.structural.motifIdentity,
       planes,
-      metrics: evaluation.metrics,
+      metrics: metricsAtPhase(evaluation.metrics, phase),
       phase,
       cadence,
       history,
@@ -639,10 +818,10 @@ function interpolatePlanes(
   bar: number,
   phraseIndex: number,
   progress: number,
+  densityDrift: number,
 ): MusicalPlanes {
-  const densityNoise = signedNoise(spec.seed, `state-density:${beat}`, 0.018);
   const energy = clamp01(lerp(prior.energetic.energy, target.energetic.energy, progress));
-  const density = clamp01(lerp(prior.energetic.density, target.energetic.density, progress) + densityNoise);
+  const density = clamp01(lerp(prior.energetic.density, target.energetic.density, progress) + densityDrift * 0.026);
   const tension = chordTension(chordDegree, section.visualIndex, spec.form.length);
   const spectralWidth = clamp01(lerp(prior.spectral.spectralWidth, target.spectral.spectralWidth, progress));
   const register = lerp(prior.tonal.register, target.tonal.register, progress);
@@ -865,9 +1044,13 @@ function phraseAtBeat(phrases: CompositionPhrase[], beat: number): CompositionPh
     ?? phrases[phrases.length - 1]!;
 }
 
-function buildEvents(spec: CompositionSpec, sections: CompositionSection[]): ScoreEvent[] {
-  const random = seededRandom(`${spec.seed}:score-events`);
+function buildEvents(
+  spec: CompositionSpec,
+  sections: CompositionSection[],
+  states: MusicalStateSnapshot[],
+): ScoreEvent[] {
   const events: ScoreEvent[] = [];
+  let expression = initialExpressiveState(states[0]!);
   for (let sectionIndex = 0; sectionIndex < sections.length; sectionIndex++) {
     const section = sections[sectionIndex]!;
     const sectionBars = Math.round(section.lengthBeats / spec.beatsPerBar);
@@ -880,12 +1063,16 @@ function buildEvents(spec: CompositionSpec, sections: CompositionSection[]): Sco
       const energyTarget = clamp01(spec.energyArc[sectionIndex] ?? 0.5);
       const priorEnergy = clamp01(spec.energyArc[Math.max(0, sectionIndex - 1)] ?? energyTarget);
       const energy = lerp(priorEnergy, energyTarget, sectionIndex === 0 ? (localBar + 1) / sectionBars : progress);
-      const density = clamp01(0.2 + energy * 0.65 + jitter(random, 0.045));
+      const barState = snapshotBounds(states, beat).from;
+      expression = advanceExpressiveState(expression, barState, spec.seed, `bar:${globalBar}`);
+      const density = clamp01(0.2 + energy * 0.65 + expression.densityDrift * 0.055);
       const spectralWidth = clamp01(0.22 + energy * 0.7 + (section.operations.includes('spectral-opening') ? 0.06 : 0));
-      events.push(...eventsForBar({
+      const result = eventsForBar({
         spec, section, transformedMotif, chordDegree, beat, globalBar,
-        energy, density, spectralWidth, random,
-      }));
+        energy, density, spectralWidth, expression, states,
+      });
+      events.push(...result.events);
+      expression = result.expression;
     }
   }
   return events;
@@ -901,9 +1088,11 @@ function eventsForBar(args: {
   energy: number;
   density: number;
   spectralWidth: number;
-  random: () => number;
-}): ScoreEvent[] {
-  const { spec, section, transformedMotif, chordDegree, beat, globalBar, energy, density, spectralWidth, random } = args;
+  expression: ExpressiveState;
+  states: MusicalStateSnapshot[];
+}): { events: ScoreEvent[]; expression: ExpressiveState } {
+  const { spec, section, transformedMotif, chordDegree, beat, globalBar, energy, density, spectralWidth, states } = args;
+  let expression = args.expression;
   const events: ScoreEvent[] = [];
   const chord = chordMidi(spec.tonic, spec.mode, chordDegree, 4);
   const root = chordMidi(spec.tonic, spec.mode, chordDegree, 2)[0]!;
@@ -911,7 +1100,10 @@ function eventsForBar(args: {
   events.push({
     id: `pad-${globalBar}`,
     voice: 'pad', sectionId: section.id, startBeat: beat, durationBeats: spec.beatsPerBar * 0.96,
-    midiNotes: chord, velocity: clamp01(0.2 + energy * 0.45), brightness: spectralWidth,
+    midiNotes: chord,
+    velocity: clamp01(0.2 + energy * 0.45 + expression.velocityDrift * 0.025),
+    brightness: clamp01(spectralWidth + expression.brightnessDrift * 0.035),
+    expression: { ...expression },
   });
 
   const bassPulses = density > 0.62 ? 2 : 1;
@@ -921,23 +1113,37 @@ function eventsForBar(args: {
       voice: 'bass', sectionId: section.id,
       startBeat: beat + pulse * (spec.beatsPerBar / bassPulses),
       durationBeats: spec.beatsPerBar / bassPulses * 0.82,
-      midiNotes: [root], velocity: clamp01(0.34 + energy * 0.42), brightness: 0.22 + spectralWidth * 0.25,
+      midiNotes: [root],
+      velocity: clamp01(0.34 + energy * 0.42 + expression.velocityDrift * 0.035),
+      brightness: clamp01(0.22 + spectralWidth * 0.25 + expression.brightnessDrift * 0.025),
+      expression: { ...expression },
     });
   }
 
   const steps = transformedMotif.length;
   const stepBeats = spec.beatsPerBar / Math.max(steps, 1);
   for (let step = 0; step < steps; step++) {
+    const nominalStart = beat + step * stepBeats;
+    const state = snapshotBounds(states, nominalStart).from;
+    expression = advanceExpressiveState(expression, state, spec.seed, `melody:${globalBar}:${step}`);
     const restChance = clamp01(0.38 - density * 0.3);
-    if (random() < restChance && step !== 0) continue;
+    if (unitNoise(spec.seed, `rest:${globalBar}:${step}`) < restChance && step !== 0) continue;
     const degree = transformedMotif[(step + globalBar) % steps] ?? 0;
     const note = degreeMidi(spec.tonic, spec.mode, degree, 5) + (section.operations.includes('register-shift') && step % 3 === 0 ? 12 : 0);
+    const timingOffset = expression.timingDrift * stepBeats * 0.055;
+    const startBeat = clampRange(nominalStart + timingOffset, beat, beat + spec.beatsPerBar - 0.02);
+    const urgentContrast = section.trajectoryRole === 'intensify' && state.metrics.mismatchGradient > 0.72 ? 0.035 : 0;
+    const gate = spec.style === 'ambient'
+      ? 1.28
+      : clampRange(0.955 - expression.articulation * 0.085 - urgentContrast, 0.84, 0.96);
     events.push({
       id: `melody-${globalBar}-${step}`,
-      voice: 'melody', sectionId: section.id, startBeat: beat + step * stepBeats,
-      durationBeats: stepBeats * (spec.style === 'ambient' ? 1.4 : 0.74),
-      midiNotes: [Math.min(96, note)], velocity: clamp01(0.34 + energy * 0.52 + jitter(random, 0.06)),
-      brightness: clamp01(0.38 + spectralWidth * 0.54),
+      voice: 'melody', sectionId: section.id, startBeat,
+      durationBeats: stepBeats * gate,
+      midiNotes: [Math.min(96, note)],
+      velocity: clamp01(0.34 + energy * 0.52 + expression.velocityDrift * 0.055),
+      brightness: clamp01(0.38 + spectralWidth * 0.54 + expression.brightnessDrift * 0.045),
+      expression: { ...expression },
     });
   }
 
@@ -947,10 +1153,72 @@ function eventsForBar(args: {
       id: `pulse-${globalBar}-${pulse}`,
       voice: 'pulse', sectionId: section.id,
       startBeat: beat + pulse * (spec.beatsPerBar / Math.max(1, pulseCount)), durationBeats: 0.09,
-      midiNotes: [84 + (pulse % 2) * 3], velocity: clamp01(0.16 + energy * 0.34), brightness: 0.8,
+      midiNotes: [84 + (pulse % 2) * 3],
+      velocity: clamp01(0.16 + energy * 0.34 + expression.velocityDrift * 0.025),
+      brightness: clamp01(0.8 + expression.brightnessDrift * 0.025),
+      expression: { ...expression },
     });
   }
-  return events;
+  return { events, expression };
+}
+
+function initialExpressiveState(state: MusicalStateSnapshot): ExpressiveState {
+  return {
+    velocityDrift: 0,
+    timingDrift: 0,
+    articulation: clamp01(state.planes.energetic.articulationPressure),
+    brightnessDrift: 0,
+    densityDrift: 0,
+    historyInfluence: 0,
+  };
+}
+
+function advanceExpressiveState(
+  previous: ExpressiveState,
+  state: MusicalStateSnapshot,
+  seed: string,
+  key: string,
+): ExpressiveState {
+  const historyInfluence = clamp01(
+    Math.abs(state.history.densityTrend) * 1.8
+    + Math.abs(state.history.tensionTrend) * 1.6
+    + state.history.unresolvedTension * 0.32
+    + (1 - state.history.rhythmicPatternPersistence) * 0.18,
+  );
+  const phraseCadencePressure = smoothstep(state.phase.phrase);
+  const articulationTarget = clamp01(
+    state.planes.energetic.articulationPressure * 0.34
+    + state.metrics.mismatchGradient * 0.27
+    + state.history.unresolvedTension * 0.13
+    + phraseCadencePressure * 0.16
+    + historyInfluence * 0.1,
+  );
+  const velocityTarget = clampSigned(
+    (state.energy - 0.5) * 0.55
+    + state.history.densityTrend * 0.9
+    + state.history.tensionTrend * 0.45,
+  );
+  const timingTarget = clampSigned(
+    (state.planes.temporal.syncopation - 0.5) * 0.55
+    + (1 - state.history.rhythmicPatternPersistence) * 0.16,
+  );
+  const brightnessTarget = clampSigned(
+    (state.planes.spectral.brightness - 0.5) * 0.5
+    + state.history.tensionTrend * 0.42,
+  );
+  const densityTarget = clampSigned(
+    state.history.densityTrend * 0.9
+    + (state.energy - 0.5) * 0.22,
+  );
+
+  return {
+    velocityDrift: correlatedDrift(previous.velocityDrift, velocityTarget, signedNoise(seed, `${key}:velocity`, 1), 0.87, 0.085),
+    timingDrift: correlatedDrift(previous.timingDrift, timingTarget, signedNoise(seed, `${key}:timing`, 1), 0.9, 0.065),
+    articulation: clamp01(lerp(previous.articulation, articulationTarget, 0.18) + signedNoise(seed, `${key}:articulation`, 0.012)),
+    brightnessDrift: correlatedDrift(previous.brightnessDrift, brightnessTarget, signedNoise(seed, `${key}:brightness`, 1), 0.88, 0.075),
+    densityDrift: correlatedDrift(previous.densityDrift, densityTarget, signedNoise(seed, `${key}:density`, 1), 0.9, 0.065),
+    historyInfluence,
+  };
 }
 
 function normalizeSpec(spec: CompositionSpec): CompositionSpec {
@@ -1248,20 +1516,27 @@ function trendLabel(value: number): string {
   return value > 0.05 ? 'rising' : value < -0.05 ? 'falling' : 'stable';
 }
 
-function seededRandom(seed: string): () => number {
-  let state = hashString(seed) || 0x9e3779b9;
-  return () => {
-    state |= 0;
-    state = (state + 0x6d2b79f5) | 0;
-    let value = Math.imul(state ^ (state >>> 15), 1 | state);
-    value = value + Math.imul(value ^ (value >>> 7), 61 | value) ^ value;
-    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
-  };
+function signedNoise(seed: string, key: string, amount: number): number {
+  const value = unitNoise(seed, key);
+  return (value * 2 - 1) * amount;
 }
 
-function signedNoise(seed: string, key: string, amount: number): number {
-  const value = (hashString(`${seed}:${key}`) >>> 0) / 4294967295;
-  return (value * 2 - 1) * amount;
+function unitNoise(seed: string, key: string): number {
+  return (hashString(`${seed}:${key}`) >>> 0) / 4294967295;
+}
+
+function correlatedDrift(
+  previous: number,
+  target: number,
+  innovation: number,
+  persistence: number,
+  innovationWeight: number,
+): number {
+  return clampSigned(
+    previous * clamp01(persistence)
+    + target * (1 - clamp01(persistence))
+    + innovation * innovationWeight,
+  );
 }
 
 function hashString(value: string): number {
@@ -1271,10 +1546,6 @@ function hashString(value: string): number {
     hash = Math.imul(hash, 16777619);
   }
   return hash >>> 0;
-}
-
-function jitter(random: () => number, amount: number): number {
-  return (random() * 2 - 1) * amount;
 }
 
 function fit(value: number, target: number, span: number): number {

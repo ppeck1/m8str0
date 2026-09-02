@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { COMPOSITION_EXAMPLES, copyExample } from '../../composition/examples';
-import { decisionAtBeat, generateComposition, stateAtBeat } from '../../composition/composer';
+import { decisionAtBeat, generateComposition } from '../../composition/composer';
 import { compositionPlayer, type CompositionPlaybackState } from '../../composition/CompositionPlayer';
 import { exportCompositionBundle } from '../../composition/compositionExport';
 import { audioEngine } from '../../engine/audio/AudioEngine';
@@ -18,6 +18,7 @@ import type {
 } from '../../types/composition';
 import { CanonSideView } from './CanonSideView';
 import { CanonTransverseView } from './CanonTransverseView';
+import { useVisualPresentationState, VISUAL_DAMPING_MS } from './useVisualPresentationState';
 
 type ViewMode = 'both' | 'transverse' | 'side';
 
@@ -76,7 +77,7 @@ export function ComposerWorkspace() {
   }, [patchId]); // A newly loaded patch may carry its own composition attachment.
 
   const displayBeat = playback.isPlaying ? playback.currentBeat : inspectBeat;
-  const currentState = stateAtBeat(plan, displayBeat);
+  const currentState = useVisualPresentationState(plan, displayBeat, playback.isPlaying);
   const activeDecision = useMemo(() => {
     return plan.decisions.find((decision) => decision.id === selectedDecisionId)
       ?? decisionAtBeat(plan, displayBeat);
@@ -286,8 +287,8 @@ export function ComposerWorkspace() {
       </section>
 
       <div className={viewMode === 'both' ? 'canon-views split' : 'canon-views'}>
-        {(viewMode === 'both' || viewMode === 'transverse') && <CanonTransverseView plan={plan} beat={displayBeat} />}
-        {(viewMode === 'both' || viewMode === 'side') && <CanonSideView plan={plan} beat={displayBeat} onSeek={handleSeek} />}
+        {(viewMode === 'both' || viewMode === 'transverse') && <CanonTransverseView plan={plan} beat={displayBeat} state={currentState} />}
+        {(viewMode === 'both' || viewMode === 'side') && <CanonSideView plan={plan} beat={displayBeat} state={currentState} onSeek={handleSeek} />}
       </div>
 
       <section className="composer-bottom-grid">
@@ -323,8 +324,11 @@ export function ComposerWorkspace() {
         </div>
 
         <aside className="composer-card inspector-card">
-          <span className="eyebrow">CURRENT LATENT STATE x(t)</span>
+          <span className="eyebrow">PRESENTATION SLICE x̂(t)</span>
           <h2>{currentState.sectionLabel} · {currentState.chord}</h2>
+          <p className="presentation-note">
+            Canonical samples {currentState.presentation.fromBeat.toFixed(1)} → {currentState.presentation.toBeat.toFixed(1)} beats · {VISUAL_DAMPING_MS}ms visual damping
+          </p>
           <div className="state-inspector-grid">
             <StateDatum label="Energy" value={currentState.energy} />
             <StateDatum label="Density" value={currentState.density} />
@@ -499,7 +503,8 @@ function isCurrentPlan(plan: CompositionPlan | undefined): plan is CompositionPl
     && Array.isArray(plan.constraints)
     && Array.isArray(plan.invariants)
     && Array.isArray(plan.phrases)
-    && plan.states[0]?.metrics?.coherenceComponents,
+    && plan.states[0]?.metrics?.coherenceComponents
+    && plan.events.every((event) => event.expression),
   );
 }
 
